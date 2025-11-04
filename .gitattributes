@@ -1,3 +1,2 @@
-# UVH-26-v1.0
-
-This is a placeholder dataset card. (Edit me.)
+*.pt filter=lfs diff=lfs merge=lfs -text
+*.pth filter=lfs diff=lfs merge=lfs -text
