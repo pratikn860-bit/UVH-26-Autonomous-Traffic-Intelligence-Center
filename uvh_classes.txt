@@ -1,0 +1,14 @@
+Hatchback
+Sedan
+SUV
+MUV
+Bus
+Truck
+Three-wheeler
+Two-wheeler
+LCV
+Mini-bus
+tempo-traveller
+bicycle
+Van
+Others
