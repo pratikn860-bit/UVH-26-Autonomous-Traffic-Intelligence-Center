@@ -40,18 +40,18 @@ It includes three model families: **YOLOv11** and **RT-DETRv2**, each available 
   - **YOLOv11-X/**
     * `UVH-26-ST-YOLOv11-X.pt`
     * `UVH-26-MV-YOLOv11-X.pt`
-  - **RT-DETR-S/**
-    * `UVH-26-ST-RT-DETR-S.pt`
-    * `UVH-26-MV-RT-DETR-S.pt`
-  - **RT-DETR-X/**
-    * `UVH-26-ST-RT-DETR-X.pt`
-    * `UVH-26-MV-RT-DETR-X.pt`
+  - **RT-DETRv2-S/**
+    * `UVH-26-ST-RT-DETRv2-S.pth`
+    * `UVH-26-MV-RT-DETRv2-S.pth`
+  - **RT-DETRv2-X/**
+    * `UVH-26-ST-RT-DETRv2-X.pth`
+    * `UVH-26-MV-RT-DETRv2-X.pth`
   - **DAMO-YOLO-T/**
-    * `UVH-26-ST-DAMO-YOLO-S.pt`
-    * `UVH-26-MV-DAMO-YOLO-S.pt`
+    * `UVH-26-ST-DAMO-YOLO-T.pth`
+    * `UVH-26-MV-DAMO-YOLO-T.pth`
   - **DAMO-YOLO-L/**
-    * `UVH-26-ST-DAMO-YOLO-X.pt`
-    * `UVH-26-MV-DAMO-YOLO-X.pt`
+    * `UVH-26-ST-DAMO-YOLO-L.pth`
+    * `UVH-26-MV-DAMO-YOLO-L.pth`
 
 ---
 
@@ -60,8 +60,8 @@ It includes three model families: **YOLOv11** and **RT-DETRv2**, each available 
 | **Model Family** | **Variants** | **Consensus Versions** | **Format** |
 | ---------------- | ------------ | ---------------------- | ---------- |
 | YOLOv11          | S, X         | ST, MV                 | `.pt`      |
-| RT-DETR          | S, X         | ST, MV                 | `.pth`      |
-| DAMO-YOLO        | T, L         | ST, MV                 | `.pth`      |
+| RT-DETRv2        | S, X         | ST, MV                 | `.pth`     |
+| DAMO-YOLO        | T, L         | ST, MV                 | `.pth`     |
 
 * **MV (Majority Voting):** Uses strict label agreement for conservative labeling.
 * **ST (STAPLE):** Uses probabilistic label fusion for reduced annotation noise.
@@ -93,7 +93,7 @@ The file `uvh_classes.txt` lists all **14 object categories**, one per line:
 
 ## Training Hyperparameters and Architecture
 
-| **Setting**                   | **DAMO-YOLO-S**                  | **DAMO-YOLO-X**                  | **YOLOv11-S**       | **YOLOv11-X**       | **RT-DETR-S**                                      | **RT-DETR-X**                                      |
+| **Setting**                   | **DAMO-YOLO-S**                  | **DAMO-YOLO-X**                  | **YOLOv11-S**       | **YOLOv11-X**       | **RT-DETRv2-S**                                    | **RT-DETRv2-X**                                    |
 | ----------------------------- | -------------------------------- | -------------------------------- | ------------------- | ------------------- | -------------------------------------------------- | -------------------------------------------------- |
 | **Batch Size**                | 16                               | 16                               | 16                  | 16                  | 16                                                 | 16                                                 |
 | **Best Epoch**                | 47                               | 18                               | 30                  | 13                  | 66                                                 | 68                                                 |
