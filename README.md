@@ -111,7 +111,6 @@ The file `uvh_classes.txt` lists all **14 object categories**, one per line:
 | 11 | Tempo-traveller   | Medium-sized passenger vans with tall roofs and side windows; larger than vans but smaller than minibuses, with a protruding front.                    |
 | 12 | Bicycle           | Non-motorized, manually pedalled vehicles including geared, non-geared, women’s, and children’s cycles. Bounding boxes include both vehicle and rider. |
 | 13 | Van               | Medium-sized vehicles for transporting goods or people, typically with a flat front and sliding side doors; smaller than Tempo Travellers.             |
-| 14 | Other             | Vehicles not covered in other classes, including agricultural, specialized, or unconventional designs.                                                  |
 
 ---
 
