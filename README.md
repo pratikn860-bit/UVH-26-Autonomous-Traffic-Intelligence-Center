@@ -23,7 +23,7 @@ These models are trained on the **UVH-26 dataset**, featuring:
 - 14 road-relevant vehicle categories  
 - Real urban environments across India  
 - Diverse viewpoints, lighting, occlusion & density variations  
-- Multi-expert labeled data with consensus filtering (MV / ST variants)
+- Multi-user labeled data with consensus filtering (MV / ST variants)
 
 We currently release **six SOTA detector variants** trained on the dataset:
 
