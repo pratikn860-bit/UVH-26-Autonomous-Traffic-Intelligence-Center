@@ -6,10 +6,27 @@
 model: "/path/to/last.pt"
 
 # Dataset configuration
-data: "/path/to/data.yaml"
+train: "/path/to/train/images"
+val: "/path/to/val/images"
+nc: 14
+names:
+  0: "Hatchback"
+  1: "Sedan"
+  2: "SUV"
+  3: "MUV"
+  4: "Bus"
+  5: "Truck"
+  6: "Three-wheeler"
+  7: "Two-wheeler"
+  8: "LCV"
+  9: "Mini-bus"
+  10: "tempo-traveller"
+  11: "bicycle"
+  12: "Van"
+  13: "Others"
 
 # Hardware
-device: [0, 1] # Use GPUs 0 and 1
+device: [0, 1]
 seed: 42
 
 # Training hyperparameters
@@ -21,7 +38,7 @@ cos_lr: true
 amp: false
 resume: true
 
-# Augmentation parameters
+# Augmentation
 mosaic: 0.0
 mixup: 0.0
 auto_augment: null
@@ -33,7 +50,7 @@ perspective: 0.0
 # Early stopping
 patience: 150
 
-# Checkpointing and saving
+# Saving
 save: true
 save_period: 1
 
