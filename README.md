@@ -17,8 +17,8 @@ pretty_name: UVH-26
 
 # UVH-26 Object Detection Models
 
-This repository hosts trained object detection models on the **UVH-26 dataset**, focused on **urban vehicle hazard detection**.
-It includes three model families — **YOLOv11**, **RT-DETR**, and **DAMO-YOLO** — each in two sizes (**S** and **X**) and trained on two consensus versions of the dataset:
+This repository hosts trained object detection models on the **UVH-26 dataset**.
+It includes three model families: **YOLOv11** and **RT-DETRv2**, each available in **S** and **X** sizes, and **DAMO-YOLO**, available in **T** and **L** sizes. All models were trained on two consensus versions of the dataset:
 **STAPLE (ST)** and **Majority Voting (MV)**.
 
 ---
@@ -31,27 +31,27 @@ It includes three model families — **YOLOv11**, **RT-DETR**, and **DAMO-YOLO**
   * `yolo11_x.yaml`
   * `rtdetr_s.yaml`
   * `rtdetr_x.yaml`
-  * `damo_yolo_s.yaml`
-  * `damo_yolo_x.yaml`
+  * `damo_yolo_t.yaml`
+  * `damo_yolo_l.yaml`
 - **weights/** – Trained model weights
   - **YOLOv11-S/**
-    * `UVH-26-ST/UVH-26-ST-YOLOv11-S.pt`
-    * `UVH-26-MV/UVH-26-MV-YOLOv11-S.pt`
+    * `UVH-26-ST-YOLOv11-S.pt`
+    * `UVH-26-MV-YOLOv11-S.pt`
   - **YOLOv11-X/**
-    * `UVH-26-ST/UVH-26-ST-YOLOv11-X.pt`
-    * `UVH-26-MV/UVH-26-MV-YOLOv11-X.pt`
+    * `UVH-26-ST-YOLOv11-X.pt`
+    * `UVH-26-MV-YOLOv11-X.pt`
   - **RT-DETR-S/**
-    * `UVH-26-ST/UVH-26-ST-RT-DETR-S.pt`
-    * `UVH-26-MV/UVH-26-MV-RT-DETR-S.pt`
+    * `UVH-26-ST-RT-DETR-S.pt`
+    * `UVH-26-MV-RT-DETR-S.pt`
   - **RT-DETR-X/**
-    * `UVH-26-ST/UVH-26-ST-RT-DETR-X.pt`
-    * `UVH-26-MV/UVH-26-MV-RT-DETR-X.pt`
-  - **DAMO-YOLO-S/**
-    * `UVH-26-ST/UVH-26-ST-DAMO-YOLO-S.pt`
-    * `UVH-26-MV/UVH-26-MV-DAMO-YOLO-S.pt`
-  - **DAMO-YOLO-X/**
-    * `UVH-26-ST/UVH-26-ST-DAMO-YOLO-X.pt`
-    * `UVH-26-MV/UVH-26-MV-DAMO-YOLO-X.pt`
+    * `UVH-26-ST-RT-DETR-X.pt`
+    * `UVH-26-MV-RT-DETR-X.pt`
+  - **DAMO-YOLO-T/**
+    * `UVH-26-ST-DAMO-YOLO-S.pt`
+    * `UVH-26-MV-DAMO-YOLO-S.pt`
+  - **DAMO-YOLO-L/**
+    * `UVH-26-ST-DAMO-YOLO-X.pt`
+    * `UVH-26-MV-DAMO-YOLO-X.pt`
 
 ---
 
@@ -60,8 +60,8 @@ It includes three model families — **YOLOv11**, **RT-DETR**, and **DAMO-YOLO**
 | **Model Family** | **Variants** | **Consensus Versions** | **Format** |
 | ---------------- | ------------ | ---------------------- | ---------- |
 | YOLOv11          | S, X         | ST, MV                 | `.pt`      |
-| RT-DETR          | S, X         | ST, MV                 | `.pt`      |
-| DAMO-YOLO        | S, X         | ST, MV                 | `.pt`      |
+| RT-DETR          | S, X         | ST, MV                 | `.pth`      |
+| DAMO-YOLO        | T, L         | ST, MV                 | `.pth`      |
 
 * **MV (Majority Voting):** Uses strict label agreement for conservative labeling.
 * **ST (STAPLE):** Uses probabilistic label fusion for reduced annotation noise.
