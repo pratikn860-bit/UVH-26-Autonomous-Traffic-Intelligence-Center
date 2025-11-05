@@ -11,4 +11,3 @@ Mini-bus
 tempo-traveller
 bicycle
 Van
-Others
