@@ -77,7 +77,7 @@ More technical details about the dataset and models are available in our [Techni
 ---
 
 ### Note — Future Releases
-STAPLE (`ST`) variants for all models are under validation and will be released soon in a follow-up version.
+STAPLE (`ST`) variants for all models will be released soon in a follow-up version.
 
 ## Model Families
 
