@@ -51,26 +51,33 @@ More technical details about the dataset and models are available in our [Techni
   * `damo_yolo_t.yaml`
   * `damo_yolo_l.yaml`
 - **weights/** – Trained model weights
+  > **Naming convention**
+  > - `MV` → Majority Voting
+  > - `ST` → STAPLE (expected future update)
+
   - **YOLOv11-S/**
-    * `UVH-26-ST-YOLOv11-S.pt`
     * `UVH-26-MV-YOLOv11-S.pt`
+    * (ST version coming soon)
   - **YOLOv11-X/**
-    * `UVH-26-ST-YOLOv11-X.pt`
     * `UVH-26-MV-YOLOv11-X.pt`
+    * (ST version coming soon)
   - **RT-DETRv2-S/**
-    * `UVH-26-ST-RT-DETRv2-S.pth`
     * `UVH-26-MV-RT-DETRv2-S.pth`
+    * (ST version coming soon)
   - **RT-DETRv2-X/**
-    * `UVH-26-ST-RT-DETRv2-X.pth`
     * `UVH-26-MV-RT-DETRv2-X.pth`
+    * (ST version coming soon)
   - **DAMO-YOLO-T/**
-    * `UVH-26-ST-DAMO-YOLO-T.pth`
     * `UVH-26-MV-DAMO-YOLO-T.pth`
+    * (ST version coming soon)
   - **DAMO-YOLO-L/**
-    * `UVH-26-ST-DAMO-YOLO-L.pth`
     * `UVH-26-MV-DAMO-YOLO-L.pth`
+    * (ST version coming soon)
 
 ---
+
+### Note — Future Releases
+STAPLE (`ST`) variants for all models are under validation and will be released soon in a follow-up version.
 
 ## Model Families
 
