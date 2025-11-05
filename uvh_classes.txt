@@ -8,6 +8,7 @@ Three-wheeler
 Two-wheeler
 LCV
 Mini-bus
-tempo-traveller
-bicycle
+Tempo-traveller
+Bicycle
 Van
+Others
