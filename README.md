@@ -18,19 +18,15 @@ pretty_name: UVH-26
 <div align="center">
 
   <!-- Banner Image -->
-  <img width="85%" src="banner.png" alt="UVH-26 Banner">
+  <img width="50%" src="banner.png" alt="UVH-26 Banner">
 
-<br><br>
-
-<div align="center">
-  <a href="https://arxiv.org/abs/2511.02563" >📄 <b style="display: inline-block;"> Tech Report</b></a>  |  
-  <a href="https://huggingface.co/datasets/iisc-aim/UVH-26"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" height="16" width="16" style="display: inline-block; vertical-align: middle; margin: 2px;"><b style="display: inline-block;"> Dataset </b></a>
-</div>
-
-<br><br>
+  <div align="center">
+    <a href="https://arxiv.org/abs/2511.02563" >📄 <b style="display: inline-block;"> Tech Report</b></a>  |  
+    <a href="https://huggingface.co/datasets/iisc-aim/UVH-26"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" height="16" width="16" style="display: inline-block; vertical-align: middle; margin: 2px;"><b style="display: inline-block;"> Dataset </b></a>
+  </div>
 
   <!-- Performance Graphic -->
-  <img width="90%" src="uvh26_model_perf.png" alt="Performance on UVH-26">
+  <img width="95%" src="uvh26_model_perf.png" alt="Performance on UVH-26">
 
   <p><em>
     Models trained on UVH-26 deliver up to <b>31.5% higher mAP</b> than COCO-pretrained baselines,
