@@ -15,11 +15,26 @@ pipeline_tag: object-detection
 pretty_name: UVH-26
 ---
 
-# UVH-26 Object Detection Models
+# UVH-26 Vehicle Detection Models — AIM@IISc
 
-This repository hosts trained object detection models on the **UVH-26 dataset**.
-It includes three model families: **YOLOv11** and **RT-DETRv2**, each available in **S** and **X** sizes, and **DAMO-YOLO**, available in **T** and **L** sizes. All models were trained on two consensus versions of the dataset:
-**STAPLE (ST)** and **Majority Voting (MV)**.
+High-quality object detection models built for **Indian road traffic** — where vehicle appearance, traffic density, and scene complexity differ significantly from Western datasets like COCO.
+
+These models are trained on the **UVH-26 dataset**, featuring:
+- 14 road-relevant vehicle categories  
+- Real urban environments across India  
+- Diverse viewpoints, lighting, occlusion & density variations  
+- Multi-expert labeled data with consensus filtering (MV / ST variants)
+
+We currently release **six SOTA detector variants** trained on the dataset:
+
+| Model Family  | Sizes | Strengths |
+|---------------|-------|-----------|
+| **YOLOv11**   | S, X  | Fast + lightweight deployment |
+| **RT-DETRv2** | S, X  | High-accuracy, transformer-based real-time detection |
+| **DAMO-YOLO** | T, L  | Efficient architectures, strong large-scale performance |
+> Designed for Indian mobility — adaptable to real city surveillance, roadside cameras, safety monitoring, and ITS applications.
+
+Model Dataset -> [https://huggingface.co/datasets/iisc-aim/UVH-26](https://huggingface.co/datasets/iisc-aim/UVH-26)
 
 ---
 
