@@ -23,6 +23,23 @@ It includes three model families: **YOLOv11** and **RT-DETRv2**, each available 
 
 ---
 
+## Attribution
+More technical details about the dataset and models are available in our [Technical Report available on arXiv] ( ... ). If you use these datasets or models, kindly cite the following: The Urban Vision Hackathon Dataset and Models: "Towards Image Annotations and Accurate Vision Models for Indian Traffic, Preliminary Dataset Release, UVH-26-v1.0", Akash Sharma, Chinmay Mhatre, Sankalp Gawali, Ruthvik Bokkasam, Brij Kishore, Vishwajeet Pattanaik, Tarun Rambha, Abdul R. Pinjari, Vijay Kovvali, Anirban Chakraborty, Punit Rathore, Raghu Krishnapuram and Yogesh Simmhan, Technical Report, Indian Institute of Science, arXiv:1234.56789, Nov, 2025.
+```bibtex
+@techreport{sharma2025uvh26,
+  title        = {Towards Image Annotations and Accurate Vision Models for Indian Traffic, Preliminary Dataset Release, UVH-26-v1.0},
+  author       = {Akash Sharma and Chinmay Mhatre and Sankalp Gawali and Ruthvik Bokkasam and Brij Kishore and Vishwajeet Pattanaik and Tarun Rambha and Abdul R. Pinjari and Vijay Kovvali and Anirban Chakraborty and Punit Rathore and Raghu Krishnapuram and Yogesh Simmhan},
+  institution  = {Indian Institute of Science},
+  type         = {Technical Report},
+  number       = {arXiv:2511.02563},
+  year         = {2025},
+  month        = {November},
+  doi          = {10.48550/arXiv.2511.02563}
+}
+```
+
+---
+
 ### Repository Structure
 - **LICENSE** – Apache-2.0 license
 - **uvh_classes.txt** – 14 object classes (one per line)
