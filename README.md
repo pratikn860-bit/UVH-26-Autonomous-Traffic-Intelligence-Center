@@ -22,15 +22,10 @@ pretty_name: UVH-26
 
 <br><br>
 
-  <!-- Navigation Buttons -->
-  <a href="https://arxiv.org/abs/2511.02563">
-    📄 <b>Tech Report</b>
-  </a>
-  &nbsp;|&nbsp;
-  <a href="https://huggingface.co/datasets/iisc-aim/UVH-26">
-    <img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" height="18" style="margin-right:6px;">
-    <b>Dataset</b>
-  </a>
+<div align="center">
+  <a href="https://arxiv.org/abs/2511.02563" >📄 <b style="display: inline-block;"> Tech Report</b></a>  |  
+  <a href="https://huggingface.co/datasets/iisc-aim/UVH-26"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" height="16" width="16" style="display: inline-block; vertical-align: middle; margin: 2px;"><b style="display: inline-block;"> Dataset </b></a>
+</div>
 
 <br><br>
 
