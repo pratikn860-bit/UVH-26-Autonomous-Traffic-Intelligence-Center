@@ -1,0 +1,21 @@
+{
+  "branch": "feature/step6a-verification-hardening",
+  "base_commit": "79229f4ebb3ba028a60ee306f07a5e2adf497fc3",
+  "step6a_hardening_suite": {
+    "file": "tests/test_step6a_verification_hardening.py",
+    "passed": 18,
+    "failed": 0,
+    "duration_sec": 5.31
+  },
+  "full_regression_suite": {
+    "command": "python -m pytest tests -q",
+    "baseline_passed": 325,
+    "new_tests_added": 18,
+    "total_passed": 343,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 24.89,
+    "exit_code": 0
+  },
+  "production_source_modified": false
+}

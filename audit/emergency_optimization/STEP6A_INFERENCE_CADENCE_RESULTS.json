@@ -1,0 +1,214 @@
+{
+  "issue": "A",
+  "total_pipeline_turns": 18,
+  "emergency_model_calls": 18,
+  "traffic_model_calls": 9,
+  "turns": [
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 1,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 2,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 3,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 4,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 5,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 1,
+      "scheduled_turn_number": 6,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 2,
+      "scheduled_turn_number": 1,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 2,
+      "scheduled_turn_number": 2,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 2,
+      "scheduled_turn_number": 3,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 2,
+      "scheduled_turn_number": 4,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 3,
+      "scheduled_turn_number": 1,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 3,
+      "scheduled_turn_number": 2,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 3,
+      "scheduled_turn_number": 3,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 3,
+      "scheduled_turn_number": 4,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 4,
+      "scheduled_turn_number": 1,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 4,
+      "scheduled_turn_number": 2,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 4,
+      "scheduled_turn_number": 3,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": false,
+      "skip_traffic": true,
+      "detection_output_sources": [],
+      "detection_count": 0,
+      "test_result": "PASS"
+    },
+    {
+      "road_id": 4,
+      "scheduled_turn_number": 4,
+      "emergency_model_invoked": true,
+      "traffic_model_invoked": true,
+      "skip_traffic": false,
+      "detection_output_sources": [
+        "uvh26"
+      ],
+      "detection_count": 1,
+      "test_result": "PASS"
+    }
+  ],
+  "onnx_smoke_test": {
+    "status": "PASS",
+    "traffic_onnx": "weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.onnx",
+    "emergency_onnx": "weights/emergency/best.onnx",
+    "total_turns": 4,
+    "ort_emergency_calls": 4,
+    "ort_traffic_calls": 2
+  }
+}

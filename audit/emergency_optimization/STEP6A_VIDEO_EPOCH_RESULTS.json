@@ -1,0 +1,10 @@
+{
+  "issue": "D",
+  "road4_epoch_after_eof_loops": 3,
+  "road1_epoch_unchanged": 1,
+  "unconfirmed_purged": true,
+  "candidate_burst_cleared": true,
+  "confirmed_event_preserved": true,
+  "fsm_state_preserved": "YELLOW",
+  "cross_epoch_1hit_confirmed": false
+}

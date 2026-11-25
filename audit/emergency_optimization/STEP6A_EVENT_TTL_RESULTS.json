@@ -1,0 +1,58 @@
+{
+  "issue": "C",
+  "checks": [
+    {
+      "scenario": "1_unconfirmed_candidate_expiry",
+      "active_events": 0,
+      "pass": true
+    },
+    {
+      "scenario": "2_confirmed_approaching",
+      "reason": "EMERGENCY_PREEMPTION",
+      "immediate_count": 1,
+      "pass": true
+    },
+    {
+      "scenario": "11_duplicate_publication_guard",
+      "immediate_count": 1,
+      "pass": true
+    },
+    {
+      "scenario": "6_7_ttl_expiry_during_yellow",
+      "fsm_state": "YELLOW",
+      "active_events": 1,
+      "pass": true
+    },
+    {
+      "scenario": "8_ttl_expiry_during_all_red",
+      "fsm_state": "ALL_RED_CLEARANCE",
+      "abort_rejected": true,
+      "active_events": 1,
+      "pass": true
+    },
+    {
+      "scenario": "9_10_emergency_green_and_rewind",
+      "fsm_state": "GREEN",
+      "active_road": 4,
+      "preemption_dependent": true,
+      "pass": true
+    },
+    {
+      "scenario": "3_confirmed_crossed",
+      "crossed_seen": true,
+      "pass": true
+    },
+    {
+      "scenario": "4_12_cleared_and_normal_recovery",
+      "cleared": true,
+      "reason": "NORMAL_PRIORITY",
+      "pass": true
+    },
+    {
+      "scenario": "5_ttl_expiry_no_preemption",
+      "pruned_inactive": true,
+      "store_stale_at_100s": true,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "issue": "B",
+  "scenarios": [
+    {
+      "scenario": "1_four_normal_roads",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0134,
+      "eligibility_to_start_sec": {
+        "p50": 0.55,
+        "p95": 0.55,
+        "max": 0.55
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.715,
+        "p95": 0.715,
+        "max": 0.715
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.715,
+        "p95": 0.715,
+        "max": 0.715
+      }
+    },
+    {
+      "scenario": "2_one_emergency_candidate",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0117,
+      "eligibility_to_start_sec": {
+        "p50": 0.55,
+        "p95": 0.8086,
+        "max": 1.095
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.715,
+        "p95": 0.9736,
+        "max": 1.26
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.715,
+        "p95": 1.0278,
+        "max": 1.26
+      }
+    },
+    {
+      "scenario": "3_two_simultaneous_candidates",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0116,
+      "eligibility_to_start_sec": {
+        "p50": 0.55,
+        "p95": 0.984,
+        "max": 1.092
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.715,
+        "p95": 1.204,
+        "max": 1.257
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.715,
+        "p95": 1.204,
+        "max": 1.257
+      }
+    },
+    {
+      "scenario": "4_three_simultaneous_candidates",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0083,
+      "eligibility_to_start_sec": {
+        "p50": 0.495,
+        "p95": 0.55,
+        "max": 0.984
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.715,
+        "p95": 0.715,
+        "max": 1.204
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.715,
+        "p95": 0.715,
+        "max": 1.204
+      }
+    },
+    {
+      "scenario": "5_all_roads_approaching_hard_deadlines",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0134,
+      "eligibility_to_start_sec": {
+        "p50": 0.61,
+        "p95": 0.61,
+        "max": 0.61
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.775,
+        "p95": 0.775,
+        "max": 0.775
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.775,
+        "p95": 0.775,
+        "max": 0.775
+      }
+    },
+    {
+      "scenario": "6_continuous_candidate_activation",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0072,
+      "eligibility_to_start_sec": {
+        "p50": 0.165,
+        "p95": 1.039,
+        "max": 1.039
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.274,
+        "p95": 1.204,
+        "max": 1.204
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.274,
+        "p95": 1.204,
+        "max": 1.204
+      }
+    },
+    {
+      "scenario": "7_variable_inference_durations",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0068,
+      "eligibility_to_start_sec": {
+        "p50": 0.65,
+        "p95": 0.75,
+        "max": 0.85
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.8,
+        "p95": 0.95,
+        "max": 1.0
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.8,
+        "p95": 0.975,
+        "max": 1.0
+      }
+    },
+    {
+      "scenario": "8_4k_road2_workload",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.2526,
+      "eligibility_to_start_sec": {
+        "p50": 0.172,
+        "p95": 1.06,
+        "max": 1.06
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.398,
+        "p95": 1.232,
+        "max": 1.232
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.281,
+        "p95": 1.232,
+        "max": 1.232
+      }
+    },
+    {
+      "scenario": "9_empty_frame_buffers",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0069,
+      "eligibility_to_start_sec": {
+        "p50": 0.45,
+        "p95": 0.45,
+        "max": 0.45
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.6,
+        "p95": 0.6,
+        "max": 0.6
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.6,
+        "p95": 0.6,
+        "max": 0.6
+      }
+    },
+    {
+      "scenario": "10_candidate_release_and_reactivation",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0085,
+      "eligibility_to_start_sec": {
+        "p50": 0.44,
+        "p95": 0.66,
+        "max": 0.66
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.55,
+        "p95": 0.77,
+        "max": 0.77
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.55,
+        "p95": 0.77,
+        "max": 0.77
+      }
+    },
+    {
+      "scenario": "11_inference_exceptions_fast_fail",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0079,
+      "eligibility_to_start_sec": {
+        "p50": 0.15,
+        "p95": 1.12,
+        "max": 1.27
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.335,
+        "p95": 1.27,
+        "max": 1.42
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.3,
+        "p95": 1.27,
+        "max": 1.28
+      }
+    },
+    {
+      "scenario": "12_delayed_frame_arrival",
+      "thresholds": {
+        "hard_starvation_ceiling_sec": 1.2,
+        "ordinary_starvation_threshold_sec": 0.8
+      },
+      "scheduler_decision_delay_ms_max": 0.0064,
+      "eligibility_to_start_sec": {
+        "p50": 0.45,
+        "p95": 0.52,
+        "max": 0.52
+      },
+      "eligibility_to_completion_sec": {
+        "p50": 0.67,
+        "p95": 0.67,
+        "max": 0.67
+      },
+      "inter_service_interval_sec": {
+        "p50": 0.67,
+        "p95": 0.89,
+        "max": 0.89
+      }
+    }
+  ]
+}
