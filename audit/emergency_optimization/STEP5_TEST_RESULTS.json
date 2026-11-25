@@ -1,0 +1,42 @@
+{
+  "step": "STEP 5 — AUTOMATED TEST RESULTS",
+  "branch": "feature/step5-emergency-latency-optimization",
+  "base_commit": "4a22412775adb6f97f22735647afee976b4638a0",
+  "baseline_before_step5": {
+    "command": "python -m pytest tests -q",
+    "passed": 294,
+    "failed": 0,
+    "duration_sec": 24.76
+  },
+  "step5_dedicated_suite": {
+    "command": "python -m pytest tests/test_step5_emergency_architecture.py -v",
+    "file": "tests/test_step5_emergency_architecture.py",
+    "passed": 31,
+    "failed": 0,
+    "duration_sec": 5.47,
+    "coverage": [
+      "Emergency surveillance cadence = 1 and independent road counters",
+      "Traffic counting cadence = 2",
+      "skip_traffic=True runs Emergency-V1 only with zero fabricated traffic detections",
+      "Emergency-specific candidate validation (100/101/102 accepted; trucks/buses/vans/cars/invalid source/invalid category/missing fields rejected)",
+      "0.15 scheduling hint never triggers EmergencyManager or SignalStateMachine",
+      "0.60 final confidence threshold and 3-hit confirmation within 5-observation window preserved",
+      "4-tier scheduler: Tier 0 (1.20s), Tier 1 (3-turn candidate burst counting Turn 1 + 2 more), Tier 2 (0.80s), Tier 3 (normal cap 2)",
+      "Multiple simultaneous candidates confidence-descending + fairness tie-breaker",
+      "Hard starvation safeguard across adversarial scenarios (< 1.80s)",
+      "Empty frame buffers and repeated candidate activation/release",
+      "Video epoch increment and EmergencyTracker.reset_unconfirmed() preserving APPROACHING tracks",
+      "25s TTL protection while active signal preemption depends on the event",
+      "Signal clearance invariants (YELLOW 3s -> ALL_RED 2s -> EMERGENCY GREEN) non-cancellable",
+      "Feature flag UVH26_EMERGENCY_CANDIDATE_BURST and start/stop stability",
+      "Backward compatibility for existing callers and legacy scheduler tests"
+    ]
+  },
+  "full_regression_after_step5": {
+    "command": "python -m pytest tests -q",
+    "passed": 325,
+    "failed": 0,
+    "duration_sec": 29.82,
+    "exit_code": 0
+  }
+}

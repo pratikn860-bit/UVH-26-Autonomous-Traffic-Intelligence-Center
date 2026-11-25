@@ -1,0 +1,23 @@
+{
+  "live_session": {
+    "duration_sec": 12.5,
+    "total_decisions": 130,
+    "selections_per_road": {
+      "road_1": 38,
+      "road_2": 27,
+      "road_3": 27,
+      "road_4": 38
+    },
+    "max_observed_wait_sec": {
+      "road_1": 0.674,
+      "road_2": 0.681,
+      "road_3": 0.781,
+      "road_4": 0.805
+    },
+    "overall_max_wait_sec": 0.805,
+    "hard_starvation_ceiling_sec": 1.2,
+    "ordinary_starvation_threshold_sec": 0.8,
+    "candidate_burst_max_turns": 3,
+    "normal_max_consecutive_turns": 2
+  }
+}

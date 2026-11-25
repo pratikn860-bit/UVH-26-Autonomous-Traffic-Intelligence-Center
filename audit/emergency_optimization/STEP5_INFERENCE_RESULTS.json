@@ -1,0 +1,106 @@
+{
+  "feature_flag": "UVH26_EMERGENCY_CANDIDATE_BURST=true",
+  "session_duration_sec": 12.5,
+  "emergency_surveillance_cadence": 1,
+  "traffic_counting_cadence": 2,
+  "roads": {
+    "road_1": {
+      "total_turns": 38,
+      "emergency_evaluations": 38,
+      "emergency_eval_rate_pct": 100.0,
+      "traffic_evaluations": 14,
+      "traffic_eval_rate_pct": 36.8,
+      "dual_turn_ms": {
+        "count": 14,
+        "mean": 138.51,
+        "min": 106.68,
+        "max": 195.2
+      },
+      "emergency_only_turn_ms": {
+        "count": 24,
+        "mean": 62.65,
+        "min": 53.35,
+        "max": 84.86
+      },
+      "playback_epoch_end": 1
+    },
+    "road_2": {
+      "total_turns": 27,
+      "emergency_evaluations": 27,
+      "emergency_eval_rate_pct": 100.0,
+      "traffic_evaluations": 13,
+      "traffic_eval_rate_pct": 48.1,
+      "dual_turn_ms": {
+        "count": 13,
+        "mean": 135.43,
+        "min": 108.35,
+        "max": 196.87
+      },
+      "emergency_only_turn_ms": {
+        "count": 14,
+        "mean": 72.28,
+        "min": 54.84,
+        "max": 104.85
+      },
+      "playback_epoch_end": 1
+    },
+    "road_3": {
+      "total_turns": 27,
+      "emergency_evaluations": 27,
+      "emergency_eval_rate_pct": 100.0,
+      "traffic_evaluations": 13,
+      "traffic_eval_rate_pct": 48.1,
+      "dual_turn_ms": {
+        "count": 13,
+        "mean": 142.93,
+        "min": 116.57,
+        "max": 194.54
+      },
+      "emergency_only_turn_ms": {
+        "count": 14,
+        "mean": 68.42,
+        "min": 52.86,
+        "max": 130.25
+      },
+      "playback_epoch_end": 1
+    },
+    "road_4": {
+      "total_turns": 38,
+      "emergency_evaluations": 38,
+      "emergency_eval_rate_pct": 100.0,
+      "traffic_evaluations": 13,
+      "traffic_eval_rate_pct": 34.2,
+      "dual_turn_ms": {
+        "count": 13,
+        "mean": 133.88,
+        "min": 113.01,
+        "max": 173.82
+      },
+      "emergency_only_turn_ms": {
+        "count": 25,
+        "mean": 60.43,
+        "min": 47.1,
+        "max": 75.95
+      },
+      "playback_epoch_end": 2
+    }
+  },
+  "road4_candidate_burst_emg_only_turns_ms": [
+    60.6,
+    55.8,
+    47.1,
+    61.98,
+    55.36,
+    59.09,
+    58.85,
+    60.14,
+    62.12,
+    58.52,
+    59.87,
+    54.54,
+    60.77
+  ],
+  "road4_first_raw_detection_elapsed_sec": 8.27,
+  "road4_first_confirmation_elapsed_sec": 8.723,
+  "road4_measured_detection_delay_ms": 1032.54
+}
