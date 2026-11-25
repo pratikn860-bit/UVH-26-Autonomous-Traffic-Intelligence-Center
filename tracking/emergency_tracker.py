@@ -85,7 +85,8 @@ def _bottom_center(bbox: list) -> tuple[float, float]:
 class EmergencyTrack:
     """Internal state for one emergency-vehicle candidate track."""
 
-    def __init__(self, det: Detection, track_id: int, event_id: int, road_id: Optional[RoadId] = None):
+    def __init__(self, det: Detection, track_id: int, event_id: int, road_id: Optional[RoadId] = None,
+                 is_qualifying: bool = True):
         self.track_id    = track_id
         self.category_id = det.category_id
         self.bbox        = det.bbox[:]
@@ -96,9 +97,12 @@ class EmergencyTrack:
         self.event_id    = event_id
         self.last_transition_timestamp = 0.0
 
-        # Sliding window: each entry is (bbox, matched_this_frame)
+        # Sliding window: each entry is (bbox, is_qualifying).
+        # is_qualifying is True only when score >= MIN_EMERGENCY_CONFIDENCE (0.60).
+        # Sub-threshold hits age the window (push out old entries) but never count
+        # as qualifying hits toward the 3-of-5 confirmation requirement.
         self._window: deque = deque(maxlen=5)
-        self._window.append(det.bbox[:])
+        self._window.append((det.bbox[:], is_qualifying))
 
         # Track history of (category_id, score) for class consistency
         self._class_history: deque = deque(maxlen=10)
@@ -107,9 +111,9 @@ class EmergencyTrack:
         # Frames since last match (for CLEARED transition)
         self.frames_since_match = 0
 
-    def record_match(self, det: Detection):
+    def record_match(self, det: Detection, is_qualifying: bool = True):
         self.bbox        = det.bbox[:]
-        self._window.append(det.bbox[:])
+        self._window.append((det.bbox[:], is_qualifying))
         self._class_history.append((det.category_id, det.score))
         self.frames_since_match = 0
 
@@ -124,21 +128,43 @@ class EmergencyTrack:
 
     def record_miss(self):
         self.frames_since_match += 1
+        # Advance the window with a non-qualifying miss entry so old qualifying
+        # hits age out of the 5-observation window even when no detection matches.
+        self._window.append((None, False))
 
     # ---- Confirmation check -----------------------------------------------
 
     def is_confirmed(self, confirm_hits: int, iou_thresh: float) -> bool:
-        """Return True if >= confirm_hits entries in the window are mutually
-        consistent (pairwise IoU > iou_thresh with the LATEST bbox).
+        """Return True if >= confirm_hits QUALIFYING entries in the last window_size
+        observations are IoU-consistent with the latest observed bbox.
+
+        Window entries are (bbox_or_None, is_qualifying) tuples.
+        - is_qualifying=True  : detection with score >= MIN_EMERGENCY_CONFIDENCE (0.60)
+        - is_qualifying=False : sub-threshold hit (0.15 <= score < 0.60) or miss —
+                                ages the window without contributing to hit count.
+
+        Only qualifying entries that are IoU-consistent with the most recent
+        qualifying bbox are counted toward confirmation.
         """
         entries = list(self._window)
         if not entries:
             return False
 
-        # Use the most recent bbox as the reference
-        ref = entries[-1]
-        consistent = [e for e in entries if _iou(ref, e) > iou_thresh]
-        return len(consistent) >= confirm_hits
+        # Find the most recent qualifying bbox as IoU reference
+        ref = None
+        for bbox, qual in reversed(entries):
+            if qual and bbox is not None:
+                ref = bbox
+                break
+        if ref is None:
+            return False  # No qualifying entry in window at all
+
+        # Count qualifying entries that are IoU-consistent with the reference
+        consistent = sum(
+            1 for bbox, qual in entries
+            if qual and bbox is not None and _iou(ref, bbox) > iou_thresh
+        )
+        return consistent >= confirm_hits
 
     # ---- ROI exit check ---------------------------------------------------
 
@@ -237,30 +263,64 @@ class EmergencyTracker:
         if not emergency_evaluated:
             return []
 
-        # Enforce final confirmation threshold: sub-threshold (< 0.60) scheduling hints
-        # must never accumulate hits toward 3-of-5 confirmation.
-        detections = [d for d in detections if d.score >= MIN_EMERGENCY_CONFIDENCE]
+        # Classify detections by confirmation eligibility.
+        # - Qualifying  (score >= MIN_EMERGENCY_CONFIDENCE = 0.60): match tracks,
+        #   append (bbox, True)  to window, count toward 3-of-5 confirmation.
+        # - Candidate   (score >= 0.15 but < 0.60): match tracks and append
+        #   (bbox, False) to window so old qualifying hits age out of the
+        #   5-observation boundary WITHOUT contributing new confirmation hits.
+        # - Below-hint  (score < 0.15): dropped entirely (not even a valid hint).
+        qualifying_dets = [d for d in detections if d.score >= MIN_EMERGENCY_CONFIDENCE]
+        candidate_dets  = [d for d in detections if d.score < MIN_EMERGENCY_CONFIDENCE]
 
         with self._lock:
-            # Match detections to existing tracks via greedy IoU
-            matched_track_ids, unmatched_dets = self._match(detections)
+            # --- Pass 1: match qualifying detections first (preserves track identity) ---
+            matched_qual, unmatched_qual = self._match(qualifying_dets)
+            for track, det in matched_qual:
+                track.record_match(det, is_qualifying=True)
 
-            # Update matched tracks
-            for track, det in matched_track_ids:
-                track.record_match(det)
+            # --- Pass 2: match sub-threshold candidates against REMAINING unmatched tracks ---
+            # Build remaining unmatched tracks (those not matched by qualifying dets)
+            matched_track_objects = {id(t) for t, _ in matched_qual}
+            remaining_tracks_for_cand = [
+                t for t in self._tracks.values()
+                if id(t) not in matched_track_objects
+            ]
+            # Simple greedy IoU match for candidates against remaining tracks
+            matched_cand: list[tuple[EmergencyTrack, object]] = []
+            unmatched_cand_dets = list(candidate_dets)
+            for track in remaining_tracks_for_cand:
+                if not unmatched_cand_dets:
+                    break
+                best_iou, best_det, best_idx = self.match_iou - 1e-9, None, -1
+                for idx, det in enumerate(unmatched_cand_dets):
+                    iou = _iou(track.bbox, det.bbox)
+                    if iou > best_iou:
+                        best_iou, best_det, best_idx = iou, det, idx
+                if best_det is not None:
+                    matched_cand.append((track, best_det))
+                    unmatched_cand_dets.pop(best_idx)
+            # Record sub-threshold matches as non-qualifying window entries
+            matched_cand_track_objects = {id(t) for t, _ in matched_cand}
+            for track, det in matched_cand:
+                track.record_match(det, is_qualifying=False)
 
-            # Create new tracks from unmatched detections
-            for det in unmatched_dets:
+            all_matched_track_objects = matched_track_objects | matched_cand_track_objects
+
+            # Create new tracks from unmatched QUALIFYING detections only
+            # (sub-threshold detections don't start new tracks)
+            for det in unmatched_qual:
                 new_id = self._next_track_id
                 self._next_track_id += 1
                 new_event_id = next(self._event_id_counter)
-                trk = EmergencyTrack(det, new_id, new_event_id, road_id=self.road_id)
+                trk = EmergencyTrack(det, new_id, new_event_id, road_id=self.road_id,
+                                     is_qualifying=True)
                 self._tracks[new_id] = trk
+                all_matched_track_objects.add(id(trk))
 
-            # Record misses for unmatched existing tracks
-            matched_track_objects = {id(t) for t, _ in matched_track_ids}
+            # Record misses (with window aging) for all tracks not matched by any detection
             for track in self._tracks.values():
-                if id(track) not in matched_track_objects:
+                if id(track) not in all_matched_track_objects:
                     track.record_miss()
 
             # Run state machine for every track

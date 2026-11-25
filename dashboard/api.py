@@ -617,29 +617,59 @@ async def video_feed():
 
 @app.get("/api/stream")
 async def state_stream(request: Request):
-    """Server-Sent Events endpoint for real-time dashboard updates."""
+    """Server-Sent Events endpoint for real-time dashboard updates.
+
+    Uses the race-free check-clear-recheck pattern with a monotonic revision
+    counter so that cross-thread publications in ANY of the 5 race windows
+    (before clear, after clear, between check and wait, during yield, during burst)
+    are never silently dropped.
+
+    Pattern:
+        last_revision = store.current_revision
+        loop:
+            ev.clear()
+            if store.current_revision != last_revision:
+                # Publication arrived — read & yield immediately without waiting
+                ...
+                continue
+            await wait_for(ev.wait(), timeout=0.1)   # sleep until woken or timeout
+    """
     async def event_generator():
         loop = asyncio.get_running_loop()
         wakeup_event = asyncio.Event()
         store = _decision_store
         if store is not None and hasattr(store, "register_sse_listener"):
             store.register_sse_listener(loop, wakeup_event)
+        last_revision = store.current_revision if store is not None else 0
         try:
             while True:
                 if await request.is_disconnected():
                     break
 
+                # --- Race-free check-clear-recheck pattern (B3) ---
+                # Step 1: clear the event BEFORE reading the revision so any
+                # concurrent publication between clear() and the revision check
+                # either (a) set ev before we cleared it — we re-detect via
+                # revision mismatch — or (b) sets ev after we cleared it, so
+                # ev.wait() wakes immediately.
+                wakeup_event.clear()
+
+                # Step 2: check revision. If changed since last yield, don't wait.
+                current_rev = store.current_revision if store is not None else 0
+                if current_rev == last_revision:
+                    # No new publication since last yield — sleep until woken.
+                    try:
+                        await asyncio.wait_for(wakeup_event.wait(), timeout=0.1)
+                    except asyncio.TimeoutError:
+                        pass
+
+                # Step 3: read & yield the latest snapshot regardless of how we woke.
+                last_revision = current_rev
                 state = build_dashboard_state()
                 yield {
                     "event": "update",
                     "data": json.dumps(state)
                 }
-                # Wake immediately on immediate emergency publication, else stream at 10 Hz
-                try:
-                    await asyncio.wait_for(wakeup_event.wait(), timeout=0.1)
-                    wakeup_event.clear()
-                except asyncio.TimeoutError:
-                    pass
         finally:
             if store is not None and hasattr(store, "unregister_sse_listener"):
                 store.unregister_sse_listener(loop, wakeup_event)

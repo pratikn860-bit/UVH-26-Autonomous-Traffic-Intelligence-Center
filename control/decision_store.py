@@ -40,6 +40,16 @@ class DecisionStore:
         self._ttl_sec = ttl_sec
         self._immediate_emergencies: dict[tuple[int, int], Any] = {}
         self._sse_listeners: set = set()
+        # Monotonic revision counter: incremented on every publication or clear.
+        # SSE generators use this to implement the race-free check-clear-recheck
+        # pattern so no cross-thread publication is ever missed.
+        self._revision: int = 0
+
+    @property
+    def current_revision(self) -> int:
+        """Current monotonic revision; read without the main lock for speed."""
+        with self._lock:
+            return self._revision
 
     def register_sse_listener(self, loop: Any, event: Any) -> None:
         """Register an (asyncio loop, asyncio.Event) pair for immediate SSE wakeup."""
@@ -54,24 +64,37 @@ class DecisionStore:
     def _notify_sse_listeners(self) -> None:
         with self._lock:
             listeners = list(self._sse_listeners)
+            dead: list = []
         for loop, ev in listeners:
             try:
-                if not loop.is_closed():
-                    loop.call_soon_threadsafe(ev.set)
+                if loop.is_closed():
+                    dead.append((loop, ev))
+                    continue
+                loop.call_soon_threadsafe(ev.set)
+            except RuntimeError:
+                # Event loop closed between is_closed() check and call
+                dead.append((loop, ev))
             except Exception:
                 pass
+        # Prune dead listeners under lock
+        if dead:
+            with self._lock:
+                for item in dead:
+                    self._sse_listeners.discard(item)
 
     def publish_immediate_emergency(self, event: Any) -> None:
         """Publish an immediate emergency notification as soon as tracker confirms it."""
         with self._lock:
             key = (getattr(event, "road_id", 0), getattr(event, "track_id", 0))
             self._immediate_emergencies[key] = event
+            self._revision += 1
         self._notify_sse_listeners()
 
     def clear_immediate_emergency(self, road_id: int, track_id: int) -> None:
         """Clear an immediate emergency notification when track cleared."""
         with self._lock:
             self._immediate_emergencies.pop((road_id, track_id), None)
+            self._revision += 1
         self._notify_sse_listeners()
 
     def get_immediate_emergencies(self) -> List[Any]:
@@ -83,6 +106,7 @@ class DecisionStore:
         """Publish a new decision from the inference pipeline."""
         with self._lock:
             self._latest = decision
+            self._revision += 1
             if decision and decision.active_emergencies is not None:
                 self._immediate_emergencies = {
                     (getattr(e, "road_id", 0), getattr(e, "track_id", 0)): e
@@ -94,6 +118,7 @@ class DecisionStore:
         """Clear the stored decision and immediate emergencies."""
         with self._lock:
             self._latest = None
+            self._revision += 1
             self._immediate_emergencies.clear()
 
     def get_latest(self, now: float) -> tuple[Optional[TrafficDecision], bool]:
