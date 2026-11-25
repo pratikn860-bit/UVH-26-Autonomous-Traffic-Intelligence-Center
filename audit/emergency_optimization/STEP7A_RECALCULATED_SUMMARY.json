@@ -1,0 +1,187 @@
+{
+  "audit": "Part D - Independent Recalculation of Step 7 Summary Statistics",
+  "matches_original_step7_summary_exactly": true,
+  "mismatches": [],
+  "control_off": {
+    "total_trials": 10,
+    "loop1_confirmed": 3,
+    "overall_confirmed": 4,
+    "timeouts": 6,
+    "latencies_ms": {
+      "T0_to_T0A": {
+        "n": 10,
+        "min": 700.639,
+        "mean": 1199.104,
+        "median": 1293.539,
+        "p95": 1548.065,
+        "max": 1573.681,
+        "std": 344.677
+      },
+      "T0_to_T1": {
+        "n": 10,
+        "min": 700.639,
+        "mean": 1199.104,
+        "median": 1293.539,
+        "p95": 1548.065,
+        "max": 1573.681,
+        "std": 344.677
+      },
+      "T0_to_T2": {
+        "n": 4,
+        "min": 1649.767,
+        "mean": 14418.127,
+        "median": 1687.972,
+        "p95": 45007.323,
+        "max": 52646.796,
+        "std": 25485.797
+      },
+      "T0_to_T3": {
+        "n": 4,
+        "min": 1650.708,
+        "mean": 14419.222,
+        "median": 1689.25,
+        "p95": 45008.322,
+        "max": 52647.679,
+        "std": 25485.656
+      },
+      "T2_to_T3": {
+        "n": 4,
+        "min": 0.884,
+        "mean": 1.095,
+        "median": 0.919,
+        "p95": 1.551,
+        "max": 1.659,
+        "std": 0.376
+      },
+      "T0_to_T4": {
+        "n": 4,
+        "min": 1678.177,
+        "mean": 14462.865,
+        "median": 1755.133,
+        "p95": 45031.77,
+        "max": 52663.016,
+        "std": 25466.808
+      },
+      "T2_to_T4": {
+        "n": 4,
+        "min": 16.22,
+        "mean": 44.738,
+        "median": 45.139,
+        "p95": 72.247,
+        "max": 72.454,
+        "std": 31.235
+      },
+      "T3_to_T4": {
+        "n": 4,
+        "min": 15.337,
+        "mean": 43.643,
+        "median": 43.861,
+        "p95": 71.198,
+        "max": 71.513,
+        "std": 31.005
+      },
+      "T0_to_T5_YELLOW": {
+        "n": 3,
+        "min": 1652.236,
+        "mean": 18685.595,
+        "median": 1755.069,
+        "p95": 47560.039,
+        "max": 52649.48,
+        "std": 29413.632
+      }
+    }
+  },
+  "optimized_on": {
+    "total_trials": 10,
+    "loop1_confirmed": 10,
+    "overall_confirmed": 10,
+    "timeouts": 0,
+    "latencies_ms": {
+      "T0_to_T0A": {
+        "n": 10,
+        "min": 546.071,
+        "mean": 773.271,
+        "median": 703.781,
+        "p95": 1030.069,
+        "max": 1052.575,
+        "std": 186.528
+      },
+      "T0_to_T1": {
+        "n": 10,
+        "min": 546.071,
+        "mean": 773.271,
+        "median": 703.781,
+        "p95": 1030.069,
+        "max": 1052.575,
+        "std": 186.528
+      },
+      "T0_to_T2": {
+        "n": 10,
+        "min": 655.261,
+        "mean": 1061.464,
+        "median": 935.494,
+        "p95": 1571.312,
+        "max": 1614.657,
+        "std": 366.032
+      },
+      "T0_to_T3": {
+        "n": 10,
+        "min": 655.446,
+        "mean": 1061.974,
+        "median": 935.929,
+        "p95": 1571.738,
+        "max": 1614.902,
+        "std": 366.136
+      },
+      "T2_to_T3": {
+        "n": 10,
+        "min": 0.185,
+        "mean": 0.51,
+        "median": 0.34,
+        "p95": 1.25,
+        "max": 1.744,
+        "std": 0.458
+      },
+      "T0_to_T4": {
+        "n": 10,
+        "min": 656.86,
+        "mean": 1065.076,
+        "median": 939.551,
+        "p95": 1575.668,
+        "max": 1619.237,
+        "std": 366.873
+      },
+      "T2_to_T4": {
+        "n": 10,
+        "min": 1.599,
+        "mean": 3.612,
+        "median": 2.974,
+        "p95": 6.009,
+        "max": 6.437,
+        "std": 1.503
+      },
+      "T3_to_T4": {
+        "n": 10,
+        "min": 1.414,
+        "mean": 3.102,
+        "median": 2.681,
+        "p95": 4.967,
+        "max": 5.191,
+        "std": 1.262
+      },
+      "T0_to_T5_YELLOW": {
+        "n": 8,
+        "min": 800.428,
+        "mean": 8807.388,
+        "median": 1476.282,
+        "p95": 34404.237,
+        "max": 41243.635,
+        "std": 14935.496
+      }
+    }
+  },
+  "caveats": [
+    "T0_to_T0A in original Step 7 reflects >=0.60 return boundary of detector.detect(), not raw >=0.15 decode.",
+    "T0_to_T5_YELLOW n=8 in optimized_on (2 trials had in-place YELLOW retargeting missed by state!=prev_state hook)."
+  ]
+}

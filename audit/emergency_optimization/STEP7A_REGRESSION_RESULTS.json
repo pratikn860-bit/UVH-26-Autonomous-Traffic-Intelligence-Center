@@ -1,0 +1,28 @@
+{
+  "branch": "feature/step7a-closure-audit",
+  "base_commit": "10510a5",
+  "production_files_modified": [],
+  "production_files_modified_count": 0,
+  "targeted_suites": {
+    "files": [
+      "tests/test_step6a_verification_hardening.py",
+      "tests/test_step6b_integration_hardening.py",
+      "tests/test_step6b_hardening_A_B.py"
+    ],
+    "collected": 44,
+    "passed": 44,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 9.64,
+    "exit_code": 0
+  },
+  "full_regression": {
+    "command": "python -m pytest tests -q",
+    "collected": 369,
+    "passed": 369,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 23.45,
+    "exit_code": 0
+  }
+}

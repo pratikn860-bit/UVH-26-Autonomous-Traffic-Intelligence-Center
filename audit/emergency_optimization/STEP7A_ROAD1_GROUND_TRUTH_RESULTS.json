@@ -1,0 +1,68 @@
+{
+  "audit": "Part A - Road 1 APPROACHING Confirmation Audit",
+  "overall_status": "GROUND_TRUTH_VERIFIED_FALSE_POSITIVES_IDENTIFIED",
+  "road1_video_scan": {
+    "path": "uploads/road1.mp4",
+    "total_frames": 383,
+    "fps": 25.0,
+    "resolution": "640x360",
+    "frames_with_best_onnx_ge_0_60": 23,
+    "frame_clusters": [
+      "138..150 (12 frames, max 0.730)",
+      "205..218 (7 frames, max 0.634)",
+      "298..307 (4 frames, max 0.615)"
+    ],
+    "category_id": 102,
+    "typical_bbox": [
+      1.5,
+      0.0,
+      638.0,
+      360.0
+    ],
+    "bbox_area_pct_of_frame": 99.5,
+    "visual_inspection_frames": [
+      "scratch/road1_frame141.jpg",
+      "scratch/road1_frame213.jpg"
+    ],
+    "ground_truth_emergency_vehicles_present": false
+  },
+  "roads_2_and_3_verification": {
+    "road2": "2 raw hits at frames 1785/1800 (cat=101); 0 confirmed events across all 20 Step 7 trials.",
+    "road3": "0 raw hits and 0 confirmed events across all 20 Step 7 trials."
+  },
+  "unexpected_events": [
+    {
+      "trial_id": "optimized_on_01",
+      "config": "optimized_on",
+      "road_id": 1,
+      "confirmed_approaching_count": 1,
+      "published_count": 1,
+      "raw_detections_count": 11,
+      "false_preemptions_r1_3": 0,
+      "classification": "FALSE_POSITIVE",
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+    },
+    {
+      "trial_id": "optimized_on_02",
+      "config": "optimized_on",
+      "road_id": 1,
+      "confirmed_approaching_count": 1,
+      "published_count": 1,
+      "raw_detections_count": 12,
+      "false_preemptions_r1_3": 0,
+      "classification": "FALSE_POSITIVE",
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+    },
+    {
+      "trial_id": "control_off_05",
+      "config": "control_off",
+      "road_id": 1,
+      "confirmed_approaching_count": 1,
+      "published_count": 0,
+      "raw_detections_count": 10,
+      "false_preemptions_r1_3": 0,
+      "classification": "FALSE_POSITIVE",
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+    }
+  ]
+}
