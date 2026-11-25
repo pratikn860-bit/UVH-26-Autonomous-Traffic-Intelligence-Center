@@ -1,0 +1,47 @@
+# configs/health_thresholds.yaml
+# --------------------------------
+# All numeric thresholds for system_health/mode_manager.py.
+# NO hardcoded values elsewhere — every threshold lives here.
+#
+# System mode decision priority (evaluated in this order):
+#   OFFLINE → EMERGENCY → DEGRADED → NORMAL
+
+health:
+  # ---- Camera ---------------------------------------------------------------
+  # Seconds with no successful frame before camera is declared offline
+  # NOTE: Set to 15s to accommodate CPU-bound YOLO inference (~6s per 4-road round).
+  # On GPU, reduce this back to 3s.
+  camera_timeout_sec: 60.0
+
+  # ---- Model failures -------------------------------------------------------
+  # Number of CONSECUTIVE failures of the CRITICAL traffic model (yolov11s)
+  # before the system enters OFFLINE mode.
+  # The same threshold applied to the non-critical emergency_v1 model triggers
+  # DEGRADED (not OFFLINE).
+  max_consecutive_model_failures: 5
+
+  # Name of the CRITICAL (mandatory) traffic backbone — its failures trigger OFFLINE
+  critical_model_name: "yolov11s"
+
+  # ---- Emergency event TTL --------------------------------------------------
+  # Max age (seconds) of an APPROACHING/CROSSED emergency event before it no
+  # longer forces EMERGENCY mode (prevents getting stuck if CLEARED was missed)
+  emergency_event_ttl_sec: 15.0
+
+  # ---- DEGRADED thresholds --------------------------------------------------
+  # Frame drop rate (fraction 0.0–1.0) above which system enters DEGRADED
+  degraded_drop_rate_threshold: 0.15
+
+  # Rolling window size (frames) for drop-rate calculation — NOT a lifetime %
+  frame_drop_rate_window: 300
+
+  # Seconds queue must be at maximum depth before triggering DEGRADED
+  degraded_queue_stall_sec: 5.0
+
+  # Queue depth at or above this value is considered "at max capacity"
+  queue_max_capacity: 100
+
+  # Seconds since last successful decision (while frames ARE arriving)
+  # before the decision engine is considered stalled → DEGRADED
+  # NOTE: Set to 60s: on CPU, 4 roads × ~6s inference = ~24s per decision round.
+  degraded_decision_stall_sec: 60.0

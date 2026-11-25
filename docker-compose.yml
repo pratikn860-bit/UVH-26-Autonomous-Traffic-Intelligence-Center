@@ -1,0 +1,40 @@
+# Docker Compose Configuration for UVH-26 4-Way Junction Traffic Control System
+version: "3.8"
+
+services:
+  traffic-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uvh26-traffic-system:1.0.0
+    container_name: uvh26_traffic_core
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DATA_DIR=/app/data
+      - DB_PATH=/app/data/analytics.db
+      - UVH_MODE=PRODUCTION
+      - VIDEO_PATH=mock_stream
+    volumes:
+      # Persistent storage volume for SQLite analytics database (survives container recreation)
+      - traffic_data:/app/data
+      # Mount configuration files for live junction tuning without image rebuilds
+      - ./configs:/app/configs:ro
+      # Mount model weights directory
+      - ./weights:/app/weights:ro
+      # Mount video uploads directory for road video access
+      - ./uploads:/app/uploads:rw
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/state"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  traffic_data:
+    name: uvh26_traffic_data
+    driver: local

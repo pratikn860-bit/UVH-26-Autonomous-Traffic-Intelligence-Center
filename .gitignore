@@ -1,0 +1,50 @@
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets & machine-specific overrides
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# Runtime databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs & temporary capture outputs
+*.log
+runtime_logs*.txt
+docker_logs*.txt
+docker_runtime_logs*.txt
+tmp_*.txt
+temp_*.txt
+phase*.txt
+
+# Temporary benchmark worktrees
+_bench_*/
+_uvh26_*/
+
+# External video assets
+/uploads/*.mp4
+/uploads/*.avi
+/uploads/*.mkv
+/uploads/custom/
+
+# External model weights
+/weights/**/*.onnx
+/weights/**/*.pt
+/weights/**/*.pth
+
+# OS-generated files
+.DS_Store
+Thumbs.db

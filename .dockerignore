@@ -1,0 +1,31 @@
+# Git & IDE
+.git
+.gitignore
+.gitattributes
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+
+# Evidence & Logs
+*.txt
+!requirements.txt
+!uvh_classes.txt
+*.log
+main_loop_diff.txt
+
+# Local runtime data & virtual environments
+data/*.db
+data/*.db-journal
+data/*.db-wal
+.venv/
+venv/
+env/
+.agents/
+.gemini/
+
+# Temporary files
+tmp_*
+temp_*
+scratch/

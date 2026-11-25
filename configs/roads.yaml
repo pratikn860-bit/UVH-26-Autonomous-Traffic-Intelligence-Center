@@ -1,0 +1,40 @@
+# configs/roads.yaml
+# ------------------
+# ROI polygon definitions for the 4-way junction.
+#
+# Coordinate system: pixel coordinates in the native camera frame.
+# The placeholder values below assume a 1280×720 junction view divided into
+# four quadrants.  Calibrate per deployment using real intersection geometry.
+#
+# Key rule: polygons SHOULD NOT overlap.  If they do, road_assignment.py will
+# resolve the conflict by assigning to the smaller-area polygon and logging a
+# WARNING — but misconfigured overlaps should be fixed in this file.
+
+roads:
+  1:
+    polygon:
+      - [0,   0]
+      - [640, 0]
+      - [640, 360]
+      - [0,   360]
+
+  2:
+    polygon:
+      - [0,    0]
+      - [3840, 0]
+      - [3840, 2160]
+      - [0,    2160]
+
+  3:
+    polygon:
+      - [0,   0]
+      - [360, 0]
+      - [360, 640]
+      - [0,   640]
+
+  4:
+    polygon:
+      - [0,    0]
+      - [1920, 0]
+      - [1920, 1080]
+      - [0,    1080]

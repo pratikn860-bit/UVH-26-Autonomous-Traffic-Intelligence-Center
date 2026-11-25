@@ -1,0 +1,60 @@
+{
+  "manifest_version": "1.0",
+  "project": "UVH-26 Four-Road Emergency Vehicle Preemption Prototype",
+  "assets": [
+    {
+      "path": "uploads/road1.mp4",
+      "filename": "road1.mp4",
+      "expected_dir": "uploads",
+      "size_bytes": 1012431,
+      "sha256": "fd14479af08056839abe9d23d3adc795886d11ac20cc79bc8512fe080afb2e7e",
+      "required": true,
+      "purpose": "Road 1 prerecorded traffic video stream (640x360, 25 FPS)"
+    },
+    {
+      "path": "uploads/road2.mp4",
+      "filename": "road2.mp4",
+      "expected_dir": "uploads",
+      "size_bytes": 137573187,
+      "sha256": "142e720aff8c8f6791d345d5d3afd86b6bfd81e654b4cf73d95f7f673f2032dd",
+      "required": true,
+      "purpose": "Road 2 prerecorded 4K traffic video stream (3840x2160, 50 FPS)"
+    },
+    {
+      "path": "uploads/road3.mp4",
+      "filename": "road3.mp4",
+      "expected_dir": "uploads",
+      "size_bytes": 1176433,
+      "sha256": "491b472490f97def781129a4894f72ced3e48fd482d4b46e8cece247c5c8f297",
+      "required": true,
+      "purpose": "Road 3 prerecorded traffic video stream (360x640, 29.94 FPS)"
+    },
+    {
+      "path": "uploads/road4.mp4",
+      "filename": "road4.mp4",
+      "expected_dir": "uploads",
+      "size_bytes": 2228447,
+      "sha256": "e985a48a66708f629b53635dac4a7c159573e1bb221dbbc5d264f28ccc41d263",
+      "required": true,
+      "purpose": "Road 4 prerecorded emergency ambulance video stream (480x864, 60 FPS)"
+    },
+    {
+      "path": "weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.onnx",
+      "filename": "UVH-26-MV-YOLOv11-S.onnx",
+      "expected_dir": "weights/YOLOv11-S",
+      "size_bytes": 37851458,
+      "sha256": "c41ae5b0bd1803bc0b896c749225b06e7748a5e481f029381bbacb1c6563e1bf",
+      "required": true,
+      "purpose": "YOLOv11-S traffic vehicle detection ONNX model"
+    },
+    {
+      "path": "weights/emergency/best.onnx",
+      "filename": "best.onnx",
+      "expected_dir": "weights/emergency",
+      "size_bytes": 37833798,
+      "sha256": "d98e94d34030c944f461f339052e5fd04d3a9a267778fc065e6b8986ffc65663",
+      "required": true,
+      "purpose": "Emergency-V1 ONNX model (classes 100 Ambulance, 101 Fire Engine, 102 Police Vehicle)"
+    }
+  ]
+}

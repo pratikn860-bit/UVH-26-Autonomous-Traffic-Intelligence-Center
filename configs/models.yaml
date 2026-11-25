@@ -1,0 +1,17 @@
+backbones:
+  dual_inference:
+    package: custom
+    class: DualInferenceDetector
+    traffic_weights: "weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.onnx"
+    emergency_weights: "weights/emergency/best.pt"
+    max_dim: 416
+    traffic_conf: 0.25
+    emergency_conf: 0.6
+    dup_iou_thresh: 0.5
+    emergency_cadence: 1
+    
+    # Validation interval (frames) to run the heavy X-model for ground truth cross-check
+    x_model_validation_interval_frames: 30
+    
+    # Threshold for triggering dense-scene logic
+    dense_scene_threshold: 0.8

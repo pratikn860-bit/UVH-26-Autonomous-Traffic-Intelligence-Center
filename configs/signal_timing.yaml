@@ -1,0 +1,9 @@
+signal:
+  # green_min_sec: 15.0 - minimum green before transition allowed
+  green_min_sec: 15.0
+  yellow_sec: 3.0
+  all_red_clearance_sec: 2.0
+  # green_max_sec: 15.0 - normal road maximum green (hard cap)
+  green_max_sec: 15.0
+  # emergency_max_green_sec: 30.0 - emergency road maximum green
+  emergency_max_green_sec: 30.0

@@ -1,0 +1,19 @@
+# configs/control.yaml
+# --------------------
+# Configuration for the decoupled control loop and decision engine.
+
+control:
+  # Frequency (Hz) at which the main control loop ticks
+  # This determines polling rate, NOT phase duration.
+  control_loop_hz: 20.0
+
+  # Max age (seconds) of a traffic decision before it's considered stale
+  # A stale decision causes a fallback to DEGRADED operation for the loop cycle.
+  traffic_state_ttl_sec: 2.0
+
+  # Max consecutive times a single road can retain priority
+  max_consecutive_priority: 2
+
+  # Minimum score difference between roads to justify switching green
+  # (Prevents oscillation when road load scores are very close)
+  score_hysteresis_margin: 0.1

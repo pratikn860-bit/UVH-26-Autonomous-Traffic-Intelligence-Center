@@ -1,0 +1,531 @@
+// dashboard/static/script.js
+// Modern dashboard controller for UVH-26 Autonomous Traffic Intelligence System
+
+const timelineMaxItems = 50;
+const timelineList = document.getElementById('timeline-list');
+let lastSignalState = null;
+let lastEmergencyIds = new Set();
+let lastMode = null;
+
+function updateSystemStatus(state) {
+    // Mode Banner
+    const modeEl = document.getElementById('system-mode');
+    const modeBanner = document.getElementById('system-mode-banner');
+    const degradedReasonsEl = document.getElementById('degraded-reasons');
+
+    if (lastMode !== state.system_mode || state.system_mode === 'DEGRADED') {
+        modeBanner.className = `mode-banner mode-${state.system_mode}`;
+        modeEl.innerText = state.system_mode;
+
+        if (state.system_mode === 'DEGRADED' && state.degraded_reasons && state.degraded_reasons.length > 0) {
+            degradedReasonsEl.innerText = `ISSUES: ${state.degraded_reasons.join(', ').toUpperCase()}`;
+            degradedReasonsEl.style.display = 'block';
+        } else {
+            degradedReasonsEl.innerText = '';
+            degradedReasonsEl.style.display = 'none';
+        }
+
+        if (lastMode && lastMode !== state.system_mode) {
+            addTimelineEvent(`System mode changed to ${state.system_mode}`, 'system', state.timestamp);
+        }
+        lastMode = state.system_mode;
+    }
+
+    // Uptime / Server Time
+    const d = new Date(state.timestamp * 1000);
+    document.getElementById('server-time').innerText = d.toLocaleTimeString();
+
+    // Connection Status
+    const connEl = document.getElementById('connection-status');
+    if (connEl) {
+        connEl.innerText = 'CONNECTED';
+        connEl.style.color = 'var(--color-green)';
+    }
+}
+
+function updateSignalControl(state) {
+    const signal = state.signal || {};
+    const decision = state.decision || {};
+
+    // Update Decision Card & Explanation (Section 5)
+    document.getElementById('decision-reason').innerText = decision.reason || "NORMAL_PRIORITY";
+    const expEl = document.getElementById('decision-explanation');
+    if (expEl) {
+        if (decision.stale) {
+            expEl.innerText = "STALE DECISION — AWAITING NEXT AI INFERENCE CYCLE";
+            expEl.style.color = "var(--color-yellow)";
+        } else {
+            expEl.innerText = decision.explanation || `NORMAL ADAPTIVE PRIORITY: ROAD ${decision.selected_road || 1} SELECTED`;
+            expEl.style.color = "";
+        }
+    }
+
+    // Default all road indicators to RED and reset video containers
+    for (let i = 1; i <= 4; i++) {
+        const textEl = document.getElementById(`r${i}-text`);
+        const itemEl = document.getElementById(`road-state-${i}`);
+        const vcEl = document.getElementById(`vc-${i}`);
+
+        if (textEl && itemEl) {
+            textEl.innerText = 'RED';
+            textEl.className = 'rs-value state-text-RED';
+            itemEl.className = 'road-state-item';
+        }
+        if (vcEl) {
+            vcEl.className = 'video-container video-state-RED';
+        }
+    }
+
+    // Update FSM Status & Backend Timer (Section 4)
+    const activeState = signal.active_state || 'GREEN';
+    const currentGreen = signal.current_green_road || 1;
+    const targetRoad = signal.target_road || 1;
+    const remainingSec = signal.remaining_sec !== null && signal.remaining_sec !== undefined
+        ? (signal.remaining_sec === 0.0 ? 'Transitioning...' : signal.remaining_sec.toFixed(1))
+        : 'Waiting for green';
+    const maxDurationSec = signal.max_duration_sec !== null && signal.max_duration_sec !== undefined
+        ? signal.max_duration_sec.toFixed(1) : '—';
+
+    document.getElementById('fsm-remaining-sec').innerText = remainingSec;
+    document.getElementById('fsm-active-state').innerText = activeState;
+    document.getElementById('fsm-current-green').innerText = `ROAD ${currentGreen}`;
+    document.getElementById('fsm-target-road').innerText = `ROAD ${targetRoad}`;
+    document.getElementById('fsm-max-duration').innerText = maxDurationSec !== '—' ? `${maxDurationSec}s` : '—';
+
+    // Highlight active road state
+    if (activeState && currentGreen) {
+        const activeRoadId = currentGreen;
+        const textEl = document.getElementById(`r${activeRoadId}-text`);
+        const itemEl = document.getElementById(`road-state-${activeRoadId}`);
+        const vcEl = document.getElementById(`vc-${activeRoadId}`);
+
+        if (textEl && itemEl) {
+            textEl.innerText = activeState;
+            const phaseClass = `state-text-${activeState}`;
+            textEl.className = `rs-value ${phaseClass}`;
+
+            if (activeState === 'GREEN') itemEl.classList.add('active-green');
+            if (activeState === 'YELLOW') itemEl.classList.add('active-yellow');
+        }
+        if (vcEl) {
+            vcEl.className = `video-container video-state-${activeState}`;
+        }
+
+        // Timeline logging
+        const currentStateKey = `${activeRoadId}-${activeState}`;
+        if (lastSignalState !== currentStateKey) {
+            addTimelineEvent(`Signal: Road ${activeRoadId} → ${activeState}`, 'signal', state.timestamp);
+            lastSignalState = currentStateKey;
+        }
+
+    } else if (activeState === 'ALL_RED_CLEARANCE') {
+        for (let i = 1; i <= 4; i++) {
+            const vcEl = document.getElementById(`vc-${i}`);
+            if (vcEl) vcEl.className = 'video-container video-state-ALL_RED_CLEARANCE';
+        }
+
+        if (lastSignalState !== 'ALL_RED') {
+            addTimelineEvent(`All Red Clearance Phase (Target: Road ${targetRoad})`, 'signal', state.timestamp);
+            lastSignalState = 'ALL_RED';
+        }
+    }
+}
+
+function updateMetrics(state) {
+    const container = document.getElementById('road-metrics-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const roads = state.roads || [];
+
+    roads.forEach((road, idx) => {
+        const card = document.createElement('div');
+        card.className = `metric-card rank-${idx + 1}`;
+
+        const qLen = road.queue_length !== undefined && road.queue_length !== null ? road.queue_length : 'N/A';
+        const vCnt = road.count !== undefined && road.count !== null ? road.count : 'N/A';
+        const density = road.density !== undefined && road.density !== null && !isNaN(road.density) ? road.density.toFixed(2) : 'N/A';
+        const pce = road.pce_load !== undefined && road.pce_load !== null && !isNaN(road.pce_load) ? road.pce_load.toFixed(1) : 'N/A';
+        const waitTime = road.avg_waiting_time !== undefined && road.avg_waiting_time !== null && !isNaN(road.avg_waiting_time) ? road.avg_waiting_time.toFixed(1) + 's' : 'N/A';
+        const speed = road.velocity_avg !== undefined && road.velocity_avg !== null && !isNaN(road.velocity_avg) ? road.velocity_avg.toFixed(1) : 'N/A';
+        const cong = road.congestion_level !== undefined && road.congestion_level !== null && !isNaN(road.congestion_level) ? (road.congestion_level * 100).toFixed(0) + '%' : 'N/A';
+        const score = road.road_load_score !== undefined && road.road_load_score !== null && !isNaN(road.road_load_score) ? road.road_load_score.toFixed(2) : 'N/A';
+
+        card.innerHTML = `
+            <div class="card-header">
+                <span class="road-name">ROAD ${road.road_id}</span>
+                <span class="road-score">Load Score: ${score}</span>
+            </div>
+            <div class="card-stats">
+                <div class="stat"><span class="label">Queue / Vehicles:</span><span class="value">${qLen} / ${vCnt}</span></div>
+                <div class="stat"><span class="label">Density:</span><span class="value">${density}</span></div>
+                <div class="stat"><span class="label">PCE Load:</span><span class="value">${pce}</span></div>
+                <div class="stat"><span class="label">Wait Time:</span><span class="value">${waitTime}</span></div>
+                <div class="stat"><span class="label">Speed (px/frame):</span><span class="value">${speed}</span></div>
+                <div class="stat"><span class="label">Congestion:</span><span class="value">${cong}</span></div>
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function updateEmergencies(state) {
+    const list = document.getElementById('emergency-list');
+    const badge = document.getElementById('emergency-count');
+    const panel = document.getElementById('emergency-panel');
+    const alertBanner = document.getElementById('active-emergency-alert');
+
+    const emergencies = state.emergencies || [];
+    const currentIds = new Set(emergencies.map(e => e.event_id));
+
+    if (emergencies.length > 0) {
+        if (panel) panel.style.display = 'flex';
+        if (badge) badge.innerText = `${emergencies.length} ACTIVE`;
+        if (list) list.innerHTML = '';
+
+        // Pick primary active emergency (prioritize APPROACHING first, then highest confidence)
+        const e = emergencies.find(x => x.state === 'APPROACHING') || emergencies[0];
+
+        // Show prominent emergency banner (Section 2)
+        if (alertBanner) {
+            alertBanner.style.display = 'flex';
+            document.getElementById('alert-road').innerText = `ROAD ${e.road_id}`;
+            document.getElementById('alert-type').innerText = (e.type || 'EMERGENCY').replace('_', ' ').toUpperCase();
+            document.getElementById('alert-conf').innerText = e.confidence.toFixed(2);
+            document.getElementById('alert-priority').innerText = 'EMERGENCY PREEMPTION';
+            document.getElementById('alert-signal').innerText = `ROAD ${state.signal.current_green_road || e.road_id} ${state.signal.active_state || 'GREEN'}`;
+            document.getElementById('alert-status').innerText = e.state.toUpperCase();
+
+            const timeStr = new Date(state.timestamp * 1000).toLocaleTimeString();
+            document.getElementById('alert-time').innerText = timeStr;
+        }
+
+        emergencies.forEach(emg => {
+            const el = document.createElement('div');
+            el.className = 'emergency-item';
+            el.innerHTML = `
+                <div>
+                    <div class="emergency-type">🚨 ${(emg.type || 'EMERGENCY').replace('_', ' ').toUpperCase()} <span style="font-size:0.8em;opacity:0.8">(${(emg.confidence * 100).toFixed(0)}%)</span></div>
+                    <div class="emergency-detail">Road ${emg.road_id} • Status: ${emg.state}</div>
+                </div>
+                <div>
+                    <div class="badge badge-emergency">ID: ${emg.event_id}</div>
+                </div>
+            `;
+            if (list) list.appendChild(el);
+
+            if (!lastEmergencyIds.has(emg.event_id)) {
+                addTimelineEvent(`🚨 EMERGENCY VEHICLE: ${(emg.type || 'EMERGENCY').replace('_', ' ').toUpperCase()} ON ROAD ${emg.road_id} (CONF: ${emg.confidence.toFixed(2)})`, 'emergency', state.timestamp);
+            }
+        });
+    } else {
+        if (panel) panel.style.display = 'none';
+        if (alertBanner) alertBanner.style.display = 'none';
+        if (badge) badge.innerText = `0 ACTIVE`;
+        if (list) list.innerHTML = '<div class="no-emergency">No active emergencies</div>';
+    }
+
+    lastEmergencyIds = currentIds;
+
+    // Update Emergency Event History Table (Section 3)
+    updateEmergencyHistory(state.emergency_history || []);
+}
+
+function updateEmergencyHistory(history) {
+    const tbody = document.getElementById('emergency-history-tbody');
+    const countBadge = document.getElementById('history-count');
+    if (!tbody) return;
+
+    if (countBadge) countBadge.innerText = `${history.length} EVENTS`;
+
+    if (!history || history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-history">No emergency events logged yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = '';
+    // Show newest first
+    const reversed = [...history].reverse();
+    reversed.forEach(item => {
+        const tr = document.createElement('tr');
+        const d = new Date(item.timestamp * 1000);
+        const timeStr = d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        tr.innerHTML = `
+            <td>${timeStr}</td>
+            <td><strong>R${item.road_id}</strong></td>
+            <td><span class="vehicle-tag">${(item.type || 'EMERGENCY').replace('_', ' ').toUpperCase()}</span></td>
+            <td>${item.confidence.toFixed(2)}</td>
+            <td><span class="badge badge-action">${item.action || 'PRIORITY'} (${item.state})</span></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function updateTelemetry(state) {
+    const tel = state.telemetry;
+    if (!tel) return;
+
+    // Video Playback FPS (True 1x source camera speed)
+    const vidFpsEl = document.getElementById('video-fps-value');
+    if (vidFpsEl && tel.fps && tel.fps.source_video_fps) {
+        const fpsVals = Object.values(tel.fps.source_video_fps);
+        if (fpsVals.length > 0) {
+            const minFps = Math.min(...fpsVals);
+            const maxFps = Math.max(...fpsVals);
+            vidFpsEl.innerText = minFps === maxFps ? `${minFps.toFixed(0)} FPS (1×)` : `${minFps.toFixed(0)}-${maxFps.toFixed(0)} FPS (1×)`;
+        } else if (tel.camera && tel.camera.fps) {
+            vidFpsEl.innerText = `${tel.camera.fps.toFixed(0)} FPS (1×)`;
+        }
+    }
+
+    // AI Inference FPS (Real rate of AI execution)
+    const aiFpsEl = document.getElementById('ai-fps-value');
+    if (aiFpsEl) {
+        if (tel.fps && tel.fps.ai_inference_fps) {
+            let total_ai_fps = 0;
+            for (let rid in tel.fps.ai_inference_fps) {
+                total_ai_fps += tel.fps.ai_inference_fps[rid];
+            }
+            aiFpsEl.innerText = total_ai_fps > 0 ? `${total_ai_fps.toFixed(2)} FPS` : '0.00 FPS';
+        } else if (tel.pipeline && tel.pipeline.ai_fps) {
+            let total_ai_fps = 0;
+            for (let rid in tel.pipeline.ai_fps) {
+                total_ai_fps += tel.pipeline.ai_fps[rid];
+            }
+            aiFpsEl.innerText = `${total_ai_fps.toFixed(2)} FPS`;
+        }
+    }
+
+    // Dashboard Refresh Rate (SSE stream rate)
+    const dashRefEl = document.getElementById('dash-refresh-value');
+    if (dashRefEl) {
+        const hz = (tel.fps && tel.fps.dashboard_refresh_hz) ? tel.fps.dashboard_refresh_hz : 10.0;
+        dashRefEl.innerText = `${hz.toFixed(1)} Hz (SSE)`;
+    }
+
+    // Latency Metrics
+    if (tel.latency) {
+        const latEl = document.getElementById('latency-value');
+        if (latEl) latEl.innerText = tel.latency.total_latency_ms ? `${tel.latency.total_latency_ms.toFixed(1)} ms` : '-- ms';
+
+        const aiLatEl = document.getElementById('ai-latency-value');
+        if (aiLatEl) aiLatEl.innerText = tel.latency.inference_ms ? `${tel.latency.inference_ms.toFixed(1)} ms` : '-- ms';
+
+        const emgDelayEl = document.getElementById('emg-delay-value');
+        if (emgDelayEl) {
+            emgDelayEl.innerText = tel.latency.emergency_detection_delay_ms !== null && tel.latency.emergency_detection_delay_ms !== undefined
+                ? `${tel.latency.emergency_detection_delay_ms.toFixed(1)} ms`
+                : 'N/A';
+        }
+    }
+
+    // Pipeline Buffer Metrics
+    if (tel.pipeline) {
+        const dropEl = document.getElementById('drop-rate-value');
+        if (dropEl) dropEl.innerText = (tel.pipeline.drop_rate * 100).toFixed(1) + '%';
+        const qEl = document.getElementById('queue-depth-value');
+        if (qEl) qEl.innerText = tel.pipeline.queue_depth;
+    }
+
+    // System Health Status Panel (Dynamic from backend)
+    if (tel.health) {
+        const h = tel.health;
+        const setHealthItem = (id, val) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerText = val;
+            el.className = 'h-val ' + (val.includes('HEALTHY') || val.includes('ONLINE') || val.includes('ACTIVE') || val.includes('RUNNING') || val.includes('CONTAINER') || val.includes('Connected')
+                ? 'status-pass'
+                : (val.includes('DEGRADED') || val.includes('STALE') || val.includes('STANDBY') ? 'status-warn' : 'status-fail'));
+        };
+
+        setHealthItem('sh-system', h.system);
+        setHealthItem('sh-streams', h.video_streams);
+        setHealthItem('sh-traffic-model', h.vehicle_model);
+        setHealthItem('sh-emergency-model', h.emergency_model);
+        setHealthItem('sh-sort', h.sort_tracking);
+        setHealthItem('sh-fsm', h.signal_fsm);
+        setHealthItem('sh-decision', h.decision_engine);
+        setHealthItem('sh-docker', h.docker);
+    }
+}
+
+function addTimelineEvent(message, type, timestamp) {
+    const d = new Date(timestamp * 1000);
+    const timeStr = d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    const li = document.createElement('li');
+    li.className = `type-${type}`;
+    li.innerHTML = `<span class="time-badge">${timeStr}</span> ${message}`;
+
+    if (timelineList) {
+        timelineList.prepend(li);
+        while (timelineList.children.length > timelineMaxItems) {
+            timelineList.removeChild(timelineList.lastChild);
+        }
+    }
+}
+
+// SSE Stream Connection
+function connectSSE() {
+    const evtSource = new EventSource("/api/stream");
+
+    evtSource.addEventListener("update", function (event) {
+        try {
+            const state = JSON.parse(event.data);
+            updateSystemStatus(state);
+            updateSignalControl(state);
+            updateMetrics(state);
+            updateEmergencies(state);
+            updateTelemetry(state);
+        } catch (e) {
+            console.error("Error parsing SSE data", e);
+        }
+    });
+
+    evtSource.onmessage = function (event) {
+        try {
+            const state = JSON.parse(event.data);
+            updateSystemStatus(state);
+            updateSignalControl(state);
+            updateMetrics(state);
+            updateEmergencies(state);
+            updateTelemetry(state);
+        } catch (e) {
+            console.error("Error parsing SSE data", e);
+        }
+    };
+
+    evtSource.onerror = function (err) {
+        const connEl = document.getElementById('connection-status');
+        if (connEl) {
+            connEl.innerText = 'DISCONNECTED';
+            connEl.style.color = 'var(--color-red)';
+        }
+    };
+}
+
+// Video Source Controls
+async function fetchVideoSources() {
+    try {
+        const resp = await fetch('/api/sources');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const sources = data.sources || {};
+        let customCount = 0;
+
+        for (let r = 1; r <= 4; r++) {
+            const src = sources[r];
+            if (!src) continue;
+            const nameEl = document.getElementById(`upload-filename-${r}`);
+            const tagEl = document.getElementById(`source-tag-${r}`);
+            if (nameEl) {
+                nameEl.innerText = `${src.filename} (${src.resolution || '—'} @ ${src.fps || '—'}fps)`;
+                nameEl.title = src.path;
+            }
+            if (tagEl) {
+                if (src.custom) {
+                    tagEl.className = 'source-tag custom-tag';
+                    tagEl.innerText = 'CUSTOM';
+                    customCount++;
+                } else {
+                    tagEl.className = 'source-tag default-tag';
+                    tagEl.innerText = 'DEFAULT';
+                }
+            }
+        }
+
+        const badgeEl = document.getElementById('upload-status-badge');
+        if (badgeEl) {
+            badgeEl.innerText = customCount > 0 ? `${customCount}/4 CUSTOM SOURCES` : '4 DEFAULT SOURCES';
+        }
+    } catch (e) {
+        console.error('Error fetching sources:', e);
+    }
+}
+
+function initUploadControls() {
+    for (let r = 1; r <= 4; r++) {
+        const fileInput = document.getElementById(`file-input-${r}`);
+        if (!fileInput) continue;
+
+        fileInput.addEventListener('change', async (ev) => {
+            const file = ev.target.files[0];
+            if (!file) return;
+
+            const msgEl = document.getElementById('upload-msg');
+            if (msgEl) {
+                msgEl.className = 'upload-msg';
+                msgEl.innerText = `Uploading and validating Road ${r} video (${file.name})...`;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const resp = await fetch(`/api/upload/${r}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    if (msgEl) {
+                        msgEl.className = 'upload-msg success';
+                        msgEl.innerText = `Road ${r}: ${data.filename} (${data.resolution} @ ${data.fps}fps) validated & registered. Click START ANALYSIS to begin.`;
+                    }
+                    addTimelineEvent(`Road ${r} custom video loaded: ${data.filename}`, 'system', Date.now() / 1000);
+                    fetchVideoSources();
+                } else {
+                    if (msgEl) {
+                        msgEl.className = 'upload-msg error';
+                        msgEl.innerText = `Road ${r} rejected: ${data.detail || 'Validation failed'}`;
+                    }
+                    addTimelineEvent(`Road ${r} upload failed: ${data.detail}`, 'system', Date.now() / 1000);
+                }
+            } catch (err) {
+                if (msgEl) {
+                    msgEl.className = 'upload-msg error';
+                    msgEl.innerText = `Upload error: ${err.message}`;
+                }
+            } finally {
+                fileInput.value = '';
+            }
+        });
+    }
+
+    const resetBtn = document.getElementById('btn-reset-sources');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', async () => {
+            try {
+                const resp = await fetch('/api/reset_sources', { method: 'POST' });
+                const data = await resp.json();
+                const msgEl = document.getElementById('upload-msg');
+                if (msgEl) {
+                    msgEl.className = 'upload-msg success';
+                    msgEl.innerText = 'All road sources reset to default videos. Click START ANALYSIS to run.';
+                }
+                addTimelineEvent('All video sources reset to original defaults', 'system', Date.now() / 1000);
+                fetchVideoSources();
+            } catch (e) {
+                console.error('Reset sources error:', e);
+            }
+        });
+    }
+}
+
+// Init
+window.onload = () => {
+    connectSSE();
+    fetchVideoSources();
+    initUploadControls();
+    addTimelineEvent("Dashboard initialized — Connected to UVH-26 Core System", "system", Date.now() / 1000);
+};
+
+document.getElementById('btn-start').addEventListener('click', () => {
+    fetch('/api/start', { method: 'POST' });
+});
+document.getElementById('btn-stop').addEventListener('click', () => {
+    fetch('/api/stop', { method: 'POST' });
+});

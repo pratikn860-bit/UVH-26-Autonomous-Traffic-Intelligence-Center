@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UVH-26 Smart Traffic Dashboard</title>
+    <!-- Modern Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        
+        <!-- PROMINENT EMERGENCY ALERT MODAL / BANNER (SECTION 2) -->
+        <div id="active-emergency-alert" class="emergency-alert-banner" style="display: none;">
+            <div class="alert-pulse-icon">🚨</div>
+            <div class="alert-details">
+                <div class="alert-title">EMERGENCY VEHICLE DETECTED — PRIORITY PREEMPTION ACTIVE</div>
+                <div class="alert-grid">
+                    <div><strong>ROAD:</strong> <span id="alert-road">ROAD 4</span></div>
+                    <div><strong>VEHICLE:</strong> <span id="alert-type">AMBULANCE</span></div>
+                    <div><strong>CONFIDENCE:</strong> <span id="alert-conf">0.85</span></div>
+                    <div><strong>PRIORITY:</strong> <span id="alert-priority">EMERGENCY</span></div>
+                    <div><strong>SIGNAL STATE:</strong> <span id="alert-signal">ROAD 4 GREEN</span></div>
+                    <div><strong>STATUS:</strong> <span id="alert-status">APPROACHING</span></div>
+                    <div><strong>TIMESTAMP:</strong> <span id="alert-time">--:--:--</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP SYSTEM MODE BANNER -->
+        <div id="system-mode-banner" class="mode-banner mode-NORMAL">
+            <div class="banner-content">
+                <span class="banner-label">SYSTEM MODE:</span>
+                <span class="banner-value" id="system-mode">NORMAL</span>
+            </div>
+            <div class="banner-reasons" id="degraded-reasons"></div>
+        </div>
+
+        <!-- HEADER CONTROLS -->
+        <header class="top-bar glass-panel">
+            <div class="logo">
+                <h1>UVH-26 <span class="subtitle">AUTONOMOUS TRAFFIC INTELLIGENCE CENTER</span></h1>
+            </div>
+            <div class="top-controls">
+                <button id="btn-start" class="btn btn-green">▶ START ANALYSIS</button>
+                <button id="btn-stop" class="btn btn-red">■ STOP ANALYSIS</button>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT GRID -->
+        <div class="main-content">
+            
+            <!-- LEFT COLUMN: LIVE VIDEO & SIGNAL CONTROL -->
+            <div class="column-left">
+                <!-- MANUAL VIDEO SOURCE SELECTION & UPLOAD (ROADS 1–4) -->
+                <section class="panel upload-panel glass-panel">
+                    <div class="panel-header">
+                        <h2>MANUAL VIDEO SOURCE CONTROLS</h2>
+                        <span class="badge" id="upload-status-badge">4 CHANNELS CONFIGURED</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="upload-grid">
+                            <div class="upload-card" id="upload-card-1">
+                                <div class="upload-card-header">
+                                    <span class="road-tag">ROAD 1 (NORTH)</span>
+                                    <span class="source-tag default-tag" id="source-tag-1">DEFAULT</span>
+                                </div>
+                                <div class="upload-filename" id="upload-filename-1" title="uploads/road1.mp4">road1.mp4 (640x360 @ 25fps)</div>
+                                <div class="upload-controls">
+                                    <label class="btn btn-sm btn-upload" for="file-input-1">📁 SELECT VIDEO</label>
+                                    <input type="file" id="file-input-1" accept=".mp4,.avi,.mov,.mkv" style="display:none;">
+                                </div>
+                            </div>
+                            <div class="upload-card" id="upload-card-2">
+                                <div class="upload-card-header">
+                                    <span class="road-tag">ROAD 2 (EAST)</span>
+                                    <span class="source-tag default-tag" id="source-tag-2">DEFAULT</span>
+                                </div>
+                                <div class="upload-filename" id="upload-filename-2" title="uploads/road2.mp4">road2.mp4 (3840x2160 @ 50fps)</div>
+                                <div class="upload-controls">
+                                    <label class="btn btn-sm btn-upload" for="file-input-2">📁 SELECT VIDEO</label>
+                                    <input type="file" id="file-input-2" accept=".mp4,.avi,.mov,.mkv" style="display:none;">
+                                </div>
+                            </div>
+                            <div class="upload-card" id="upload-card-3">
+                                <div class="upload-card-header">
+                                    <span class="road-tag">ROAD 3 (SOUTH)</span>
+                                    <span class="source-tag default-tag" id="source-tag-3">DEFAULT</span>
+                                </div>
+                                <div class="upload-filename" id="upload-filename-3" title="uploads/road3.mp4">road3.mp4 (360x640 @ 29.9fps)</div>
+                                <div class="upload-controls">
+                                    <label class="btn btn-sm btn-upload" for="file-input-3">📁 SELECT VIDEO</label>
+                                    <input type="file" id="file-input-3" accept=".mp4,.avi,.mov,.mkv" style="display:none;">
+                                </div>
+                            </div>
+                            <div class="upload-card" id="upload-card-4">
+                                <div class="upload-card-header">
+                                    <span class="road-tag">ROAD 4 (WEST)</span>
+                                    <span class="source-tag default-tag" id="source-tag-4">DEFAULT</span>
+                                </div>
+                                <div class="upload-filename" id="upload-filename-4" title="uploads/road4.mp4">road4.mp4 (480x864 @ 60fps)</div>
+                                <div class="upload-controls">
+                                    <label class="btn btn-sm btn-upload" for="file-input-4">📁 SELECT VIDEO</label>
+                                    <input type="file" id="file-input-4" accept=".mp4,.avi,.mov,.mkv" style="display:none;">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="upload-footer">
+                            <button id="btn-reset-sources" class="btn btn-sm btn-outline">↺ RESET ALL TO DEFAULT VIDEOS</button>
+                            <span id="upload-msg" class="upload-msg">Select custom videos for any road, then click START ANALYSIS to begin processing.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LIVE VIDEO GRID -->
+                <section class="panel video-panel glass-panel">
+                    <div class="panel-header">
+                        <h2>LIVE 4-WAY JUNCTION CAMERAS</h2>
+                        <span class="badge badge-live">4/4 LIVE STREAMS (TRUE 1×)</span>
+                    </div>
+                    <div class="panel-body video-grid-wrapper">
+                        <div class="video-grid">
+                            <div class="video-container" id="vc-1">
+                                <div class="video-label">ROAD 1 (NORTH)</div>
+                                <img src="/api/video/1" alt="Road 1">
+                            </div>
+                            <div class="video-container" id="vc-2">
+                                <div class="video-label">ROAD 2 (EAST)</div>
+                                <img src="/api/video/2" alt="Road 2">
+                            </div>
+                            <div class="video-container" id="vc-3">
+                                <div class="video-label">ROAD 3 (SOUTH)</div>
+                                <img src="/api/video/3" alt="Road 3">
+                            </div>
+                            <div class="video-container" id="vc-4">
+                                <div class="video-label">ROAD 4 (WEST) — EMERGENCY ARM</div>
+                                <img src="/api/video/4" alt="Road 4">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SIGNAL STATUS & REMAINING TIMER (SECTION 4) -->
+                <section class="panel signal-panel glass-panel">
+                    <div class="panel-header">
+                        <h2>SIGNAL FSM STATUS & COUNTDOWN TIMER</h2>
+                        <div class="timer-badge" id="signal-timer-badge">REMAINING: <span id="fsm-remaining-sec">15.0</span>s</div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="signal-states-strip">
+                            <div class="road-state-item" id="road-state-1">
+                                <span class="rs-label">ROAD 1 (NORTH)</span> 
+                                <span class="rs-value" id="r1-text">RED</span>
+                            </div>
+                            <div class="road-state-item" id="road-state-2">
+                                <span class="rs-label">ROAD 2 (EAST)</span> 
+                                <span class="rs-value" id="r2-text">RED</span>
+                            </div>
+                            <div class="road-state-item" id="road-state-3">
+                                <span class="rs-label">ROAD 3 (SOUTH)</span> 
+                                <span class="rs-value" id="r3-text">RED</span>
+                            </div>
+                            <div class="road-state-item" id="road-state-4">
+                                <span class="rs-label">ROAD 4 (WEST)</span> 
+                                <span class="rs-value" id="r4-text">RED</span>
+                            </div>
+                        </div>
+
+                        <!-- FSM Status Summary Bar -->
+                        <div class="fsm-status-bar">
+                            <div><strong>ACTIVE STATE:</strong> <span id="fsm-active-state" class="badge">GREEN</span></div>
+                            <div><strong>CURRENT GREEN:</strong> <span id="fsm-current-green" class="badge">ROAD 1</span></div>
+                            <div><strong>TARGET NEXT:</strong> <span id="fsm-target-road" class="badge">ROAD 2</span></div>
+                            <div><strong>MAX DURATION:</strong> <span id="fsm-max-duration">15.0s</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- DECISION TRANSPARENCY CARD (SECTION 5) -->
+                <section class="panel decision-panel glass-panel">
+                    <div class="panel-header">
+                        <h2>DECISION ENGINE TRANSPARENCY</h2>
+                    </div>
+                    <div class="panel-body">
+                        <div class="decision-card" id="decision-card">
+                            <div class="decision-reason-row">
+                                <span class="label">DECISION REASON:</span>
+                                <span id="decision-reason" class="value-highlight">NORMAL_PRIORITY</span>
+                            </div>
+                            <div class="decision-explanation-row">
+                                <span class="label">EXPLANATION:</span>
+                                <span id="decision-explanation" class="value-text">NORMAL ADAPTIVE PRIORITY: ROAD 1 SELECTED BASED ON TRAFFIC PCE LOAD</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- EMERGENCY EVENT HISTORY PANEL (SECTION 3) -->
+                <section class="panel history-panel glass-panel">
+                    <div class="panel-header">
+                        <h2>EMERGENCY EVENT HISTORY</h2>
+                        <span class="badge" id="history-count">0 EVENTS</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="history-table-wrapper">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>TIME</th>
+                                        <th>ROAD</th>
+                                        <th>VEHICLE TYPE</th>
+                                        <th>CONFIDENCE</th>
+                                        <th>ACTION / STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="emergency-history-tbody">
+                                    <tr><td colspan="5" class="empty-history">No emergency events logged yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: ANALYTICS, HEALTH & TELEMETRY -->
+            <div class="column-right">
+                
+                <!-- ACTIVE EMERGENCY CARD -->
+                <section class="panel emergency-panel glass-panel" id="emergency-panel" style="display: none;">
+                    <div class="panel-header alert-header">
+                        <h2>⚠️ ACTIVE EMERGENCIES</h2>
+                        <span id="emergency-count" class="badge">0 ACTIVE</span>
+                    </div>
+                    <div class="panel-body">
+                        <div id="emergency-list">
+                            <div class="no-emergency">No active emergencies</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ROAD LOAD ANALYTICS -->
+                <section class="panel analytics-panel glass-panel">
+                    <div class="panel-header"><h2>ROAD LOAD & QUEUE ANALYTICS</h2></div>
+                    <div class="panel-body" id="road-metrics-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+
+                <!-- SYSTEM HEALTH PANEL (SECTION 6) -->
+                <section class="panel diagnostic-panel glass-panel">
+                    <div class="panel-header"><h2>SYSTEM HEALTH & DEPLOYMENT TELEMETRY</h2></div>
+                    <div class="panel-body">
+                        <div class="system-health-grid" id="system-health-grid">
+                            <div class="health-item"><span class="h-label">SYSTEM</span><span class="h-val status-pass" id="sh-system">HEALTHY</span></div>
+                            <div class="health-item"><span class="h-label">STREAMS</span><span class="h-val status-pass" id="sh-streams">4/4 Connected</span></div>
+                            <div class="health-item"><span class="h-label">TRAFFIC MODEL</span><span class="h-val status-pass" id="sh-traffic-model">ONLINE (YOLOv11-S)</span></div>
+                            <div class="health-item"><span class="h-label">EMERGENCY MODEL</span><span class="h-val status-pass" id="sh-emergency-model">ONLINE (Emergency-V1)</span></div>
+                            <div class="health-item"><span class="h-label">SORT TRACKING</span><span class="h-val status-pass" id="sh-sort">ACTIVE</span></div>
+                            <div class="health-item"><span class="h-label">SIGNAL FSM</span><span class="h-val status-pass" id="sh-fsm">RUNNING</span></div>
+                            <div class="health-item"><span class="h-label">DECISION ENGINE</span><span class="h-val status-pass" id="sh-decision">RUNNING</span></div>
+                            <div class="health-item"><span class="h-label">DOCKER</span><span class="h-val status-pass" id="sh-docker">HEALTHY</span></div>
+                        </div>
+                        
+                        <div class="diagnostic-grid margin-top">
+                            <div class="metric"><span class="label">CONNECTION</span><span class="value" id="connection-status">DISCONNECTED</span></div>
+                            <div class="metric"><span class="label">UPTIME</span><span class="value" id="server-time">--:--:--</span></div>
+                            <div class="metric"><span class="label">VIDEO PLAYBACK</span><span class="value" id="video-fps-value">-- FPS</span></div>
+                            <div class="metric"><span class="label">AI INFERENCE</span><span class="value" id="ai-fps-value">-- FPS</span></div>
+                            <div class="metric"><span class="label">DASH REFRESH</span><span class="value" id="dash-refresh-value">10.0 Hz</span></div>
+                            <div class="metric"><span class="label">TOTAL LATENCY</span><span class="value" id="latency-value">-- ms</span></div>
+                            <div class="metric"><span class="label">AI LATENCY</span><span class="value" id="ai-latency-value">-- ms</span></div>
+                            <div class="metric"><span class="label">EMG CONFIRM DELAY</span><span class="value" id="emg-delay-value">N/A</span></div>
+                            <div class="metric"><span class="label">DROP RATE</span><span class="value" id="drop-rate-value">0%</span></div>
+                            <div class="metric"><span class="label">QUEUE DEPTH</span><span class="value" id="queue-depth-value">0</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- EVENT TIMELINE -->
+                <section class="panel timeline-panel glass-panel">
+                    <div class="panel-header"><h2>SYSTEM EVENT TIMELINE</h2></div>
+                    <div class="panel-body">
+                        <ul id="timeline-list" class="timeline">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/script.js"></script>
+</body>
+</html>
