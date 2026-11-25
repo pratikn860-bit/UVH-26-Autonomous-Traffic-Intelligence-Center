@@ -1,0 +1,152 @@
+{
+  "scenario": 4,
+  "sample_count": 15,
+  "classes_tested": [
+    100,
+    101,
+    102
+  ],
+  "p50_ms": 8.325,
+  "p95_ms": 10.411,
+  "max_ms": 12.214,
+  "threshold_ms": 100.0,
+  "status": "PASS",
+  "samples": [
+    {
+      "road_id": 1,
+      "class_id": 100,
+      "confidence": 0.86,
+      "event_ts": 1795618460.1439314,
+      "publication_monotonic_ts": 5761.0491251,
+      "subscriber_receipt_monotonic_ts": 5761.0577629,
+      "pub_to_receipt_ms": 8.638
+    },
+    {
+      "road_id": 2,
+      "class_id": 101,
+      "confidence": 0.86,
+      "event_ts": 1795618460.2501953,
+      "publication_monotonic_ts": 5761.1529374,
+      "subscriber_receipt_monotonic_ts": 5761.1615295,
+      "pub_to_receipt_ms": 8.592
+    },
+    {
+      "road_id": 3,
+      "class_id": 102,
+      "confidence": 0.86,
+      "event_ts": 1795618460.3604422,
+      "publication_monotonic_ts": 5761.2638158,
+      "subscriber_receipt_monotonic_ts": 5761.2708076,
+      "pub_to_receipt_ms": 6.992
+    },
+    {
+      "road_id": 4,
+      "class_id": 100,
+      "confidence": 0.86,
+      "event_ts": 1795618460.4692767,
+      "publication_monotonic_ts": 5761.3716959,
+      "subscriber_receipt_monotonic_ts": 5761.3786017,
+      "pub_to_receipt_ms": 6.906
+    },
+    {
+      "road_id": 1,
+      "class_id": 101,
+      "confidence": 0.86,
+      "event_ts": 1795618460.576183,
+      "publication_monotonic_ts": 5761.478926,
+      "subscriber_receipt_monotonic_ts": 5761.488565,
+      "pub_to_receipt_ms": 9.639
+    },
+    {
+      "road_id": 2,
+      "class_id": 102,
+      "confidence": 0.86,
+      "event_ts": 1795618460.679061,
+      "publication_monotonic_ts": 5761.5828251,
+      "subscriber_receipt_monotonic_ts": 5761.5911828,
+      "pub_to_receipt_ms": 8.358
+    },
+    {
+      "road_id": 3,
+      "class_id": 100,
+      "confidence": 0.86,
+      "event_ts": 1795618460.7869637,
+      "publication_monotonic_ts": 5761.6917457,
+      "subscriber_receipt_monotonic_ts": 5761.7007737,
+      "pub_to_receipt_ms": 9.028
+    },
+    {
+      "road_id": 4,
+      "class_id": 101,
+      "confidence": 0.86,
+      "event_ts": 1795618460.8963003,
+      "publication_monotonic_ts": 5761.8004275,
+      "subscriber_receipt_monotonic_ts": 5761.8088391,
+      "pub_to_receipt_ms": 8.412
+    },
+    {
+      "road_id": 1,
+      "class_id": 102,
+      "confidence": 0.86,
+      "event_ts": 1795618461.0048275,
+      "publication_monotonic_ts": 5761.9097039,
+      "subscriber_receipt_monotonic_ts": 5761.9129807,
+      "pub_to_receipt_ms": 3.277
+    },
+    {
+      "road_id": 2,
+      "class_id": 100,
+      "confidence": 0.86,
+      "event_ts": 1795618461.1016014,
+      "publication_monotonic_ts": 5762.0049034,
+      "subscriber_receipt_monotonic_ts": 5762.017117,
+      "pub_to_receipt_ms": 12.214
+    },
+    {
+      "road_id": 3,
+      "class_id": 101,
+      "confidence": 0.86,
+      "event_ts": 1795618461.2219508,
+      "publication_monotonic_ts": 5762.125925,
+      "subscriber_receipt_monotonic_ts": 5762.1301361,
+      "pub_to_receipt_ms": 4.211
+    },
+    {
+      "road_id": 4,
+      "class_id": 102,
+      "confidence": 0.86,
+      "event_ts": 1795618461.3217845,
+      "publication_monotonic_ts": 5762.2267141,
+      "subscriber_receipt_monotonic_ts": 5762.2348124,
+      "pub_to_receipt_ms": 8.098
+    },
+    {
+      "road_id": 1,
+      "class_id": 100,
+      "confidence": 0.86,
+      "event_ts": 1795618461.4314718,
+      "publication_monotonic_ts": 5762.3358457,
+      "subscriber_receipt_monotonic_ts": 5762.3391188,
+      "pub_to_receipt_ms": 3.273
+    },
+    {
+      "road_id": 2,
+      "class_id": 101,
+      "confidence": 0.86,
+      "event_ts": 1795618461.534093,
+      "publication_monotonic_ts": 5762.4385905,
+      "subscriber_receipt_monotonic_ts": 5762.4465089,
+      "pub_to_receipt_ms": 7.918
+    },
+    {
+      "road_id": 3,
+      "class_id": 102,
+      "confidence": 0.86,
+      "event_ts": 1795618461.6387181,
+      "publication_monotonic_ts": 5762.5420643,
+      "subscriber_receipt_monotonic_ts": 5762.5503892,
+      "pub_to_receipt_ms": 8.325
+    }
+  ],
+  "elapsed_sec": 4.221
+}

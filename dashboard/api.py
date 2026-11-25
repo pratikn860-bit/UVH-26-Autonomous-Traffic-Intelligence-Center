@@ -1,0 +1,647 @@
+"""
+dashboard/api.py
+================
+FastAPI routes and SSE implementation for the dashboard.
+Aggregates state from core components (read-only) into a frontend-friendly DTO.
+"""
+
+import asyncio
+import json
+import logging
+import time
+from typing import Optional
+
+from fastapi import FastAPI, Request, UploadFile, File, HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, StreamingResponse
+from sse_starlette.sse import EventSourceResponse
+import cv2
+
+# DO NOT import core decision logic! (FairnessScheduler, EmergencyManager, etc.)
+# We only import the canonical contracts.
+from schemas.contracts import EMERGENCY_CATEGORY_MAPPING
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="UVH-26 Dashboard API")
+
+# Dedicated custom upload directory — NEVER overwrites original default videos
+import os
+import shutil
+static_dir = os.path.join(os.path.dirname(__file__), "static")
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+CUSTOM_UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "uploads", "custom"))
+os.makedirs(CUSTOM_UPLOAD_DIR, exist_ok=True)
+
+DEFAULT_VIDEO_SOURCES = {
+    1: {"path": "uploads/road1.mp4", "filename": "road1.mp4", "custom": False, "resolution": "640x360", "fps": 25.0, "duration": 15.32},
+    2: {"path": "uploads/road2.mp4", "filename": "road2.mp4", "custom": False, "resolution": "3840x2160", "fps": 50.0, "duration": 44.16},
+    3: {"path": "uploads/road3.mp4", "filename": "road3.mp4", "custom": False, "resolution": "360x640", "fps": 29.94, "duration": 15.43},
+    4: {"path": "uploads/road4.mp4", "filename": "road4.mp4", "custom": False, "resolution": "480x864", "fps": 60.0, "duration": 10.10}
+}
+_active_sources = {k: dict(v) for k, v in DEFAULT_VIDEO_SOURCES.items()}
+
+# Globals populated by server.py
+_clock = None
+_health_monitor = None
+_decision_store = None
+_signal_controller = None
+_pipeline = None
+
+
+def inject_dependencies(clock, health_monitor, decision_store, signal_controller, pipeline=None):
+    global _clock, _health_monitor, _decision_store, _signal_controller, _pipeline
+    _clock = clock
+    _health_monitor = health_monitor
+    _decision_store = decision_store
+    _signal_controller = signal_controller
+    _pipeline = pipeline
+    if _pipeline and hasattr(_pipeline, "video_paths"):
+        for rid, path in _pipeline.video_paths.items():
+            if rid in _active_sources:
+                _active_sources[rid]["path"] = path
+
+
+def build_dashboard_state() -> dict:
+    """Aggregates a read-only snapshot of the system state for the dashboard."""
+    if not all([_clock, _health_monitor, _decision_store, _signal_controller]):
+        return {"error": "Dependencies not injected"}
+
+    now = _clock.now()
+
+    # 1. Health & Mode (Single source of truth)
+    health = _health_monitor.get_snapshot()
+
+    # 2. Latest Decision
+    decision, stale = _decision_store.get_latest(now)
+
+    # 3. Signal Controller State
+    phase_start = _signal_controller.get_phase_start_time()
+    elapsed = (now - phase_start) if phase_start > 0 else 0.0
+    active_state = _signal_controller.state
+    is_emergency_phase = getattr(_signal_controller, "_current_phase_is_emergency", False)
+
+    # Compute maximum allowed green/yellow/red duration based on state
+    if active_state == "GREEN":
+        max_duration = 30.0 if is_emergency_phase else 15.0
+    elif active_state == "YELLOW":
+        max_duration = 3.0
+    elif active_state == "ALL_RED_CLEARANCE":
+        max_duration = 2.0
+    else:
+        # FLASHING_RED_FAILSAFE — no active countdown
+        max_duration = None
+
+    if max_duration is not None:
+        remaining_sec = max(0.0, max_duration - elapsed)
+    else:
+        remaining_sec = None
+
+    signal_status = {
+        "active_state": active_state,
+        "current_green_road": _signal_controller.active_road,
+        "target_road": getattr(_signal_controller, "_next_road", None),
+        "phase_start_time": phase_start,
+        "elapsed_time": elapsed,
+        "max_duration_sec": max_duration,
+        "remaining_sec": round(remaining_sec, 1) if remaining_sec is not None else None,
+        "is_emergency_phase": is_emergency_phase
+    }
+
+    # Convert emergency mapping using canonical backend constant
+    emergencies = []
+    decision_reason = "No decision"
+    selected_road = None
+    road_states = []
+    explanation = "INITIALIZING CONTROL LOOP"
+
+    from control.decision_store import is_immediate_emergency_publication_enabled
+    immediate_pub_enabled = is_immediate_emergency_publication_enabled()
+
+    # Collect active emergencies from decision and/or immediate publication store
+    active_emg_list = []
+    if decision and decision.active_emergencies:
+        active_emg_list.extend(decision.active_emergencies)
+
+    if immediate_pub_enabled and _decision_store:
+        immediate_emgs = _decision_store.get_immediate_emergencies()
+        seen_keys = {(getattr(e, "road_id", None), getattr(e, "track_id", None)) for e in active_emg_list}
+        for ie in immediate_emgs:
+            key = (getattr(ie, "road_id", None), getattr(ie, "track_id", None))
+            if key not in seen_keys:
+                active_emg_list.append(ie)
+                seen_keys.add(key)
+
+    if decision:
+        decision_reason = decision.decision_reason
+        selected_road = decision.selected_road
+
+        if decision_reason == "EMERGENCY_PREEMPTION":
+            highest_emg = max(decision.active_emergencies, key=lambda e: getattr(e, "confidence", 0.0)) if decision.active_emergencies else None
+            if highest_emg:
+                cat_id = getattr(highest_emg, "category_id", 100)
+                v_type = EMERGENCY_CATEGORY_MAPPING.get(cat_id, "EMERGENCY VEHICLE").upper()
+                explanation = f"EMERGENCY PREEMPTION: {v_type} DETECTED ON ROAD {highest_emg.road_id} (CONF: {highest_emg.confidence:.2f})"
+            else:
+                explanation = "EMERGENCY PREEMPTION OVERRIDE ACTIVE"
+        else:
+            explanation = f"NORMAL ADAPTIVE PRIORITY: ROAD {selected_road} SELECTED BASED ON TRAFFIC PCE LOAD"
+        
+        # Serialize road states safely
+        for rs in decision.road_states:
+            road_states.append({
+                "road_id": rs.road_id,
+                "count": rs.count,
+                "pce_load": rs.pce_load,
+                "density": rs.density,
+                "queue_length": rs.queue_length,
+                "avg_waiting_time": rs.avg_waiting_time,
+                "velocity_avg": rs.velocity_avg,
+                "congestion_level": rs.congestion_level,
+                "road_load_score": rs.road_load_score,
+                "signal_state": rs.signal_state
+            })
+    elif immediate_pub_enabled and active_emg_list:
+        highest_emg = max(active_emg_list, key=lambda e: getattr(e, "confidence", 0.0))
+        cat_id = getattr(highest_emg, "category_id", 100)
+        v_type = EMERGENCY_CATEGORY_MAPPING.get(cat_id, "EMERGENCY VEHICLE").upper()
+        explanation = f"EMERGENCY NOTIFICATION: {v_type} DETECTED ON ROAD {highest_emg.road_id} (CONF: {highest_emg.confidence:.2f})"
+            
+    # Sort emergencies: APPROACHING first, then highest confidence so primary active emergency is emergencies[0]
+    sorted_emgs = sorted(
+        active_emg_list,
+        key=lambda ev: (ev.state == "APPROACHING", getattr(ev, "confidence", 0.0)),
+        reverse=True
+    ) if active_emg_list else []
+
+    for e in sorted_emgs:
+        # Map category_id to human-readable type using the canonical mapping
+        cat_id = getattr(e, "category_id", -1)
+        from schemas.contracts import get_emergency_category_name
+        e_type = get_emergency_category_name(cat_id)
+        
+        emergencies.append({
+            "event_id": getattr(e, "event_id", -1),
+            "track_id": getattr(e, "track_id", -1),
+            "type": e_type,
+            "category_id": cat_id,
+            "confidence": getattr(e, "confidence", 0.0),
+            "road_id": getattr(e, "road_id", None),
+            "state": getattr(e, "state", "UNKNOWN"),
+            "timestamp": getattr(e, "timestamp", 0.0),
+            "freshness": now - getattr(e, "timestamp", now)
+        })
+
+    # Emergency History from VideoPipeline
+    emergency_history = getattr(_pipeline, "emergency_history", []) if _pipeline else []
+
+    # Dynamic component status verification
+    is_running = getattr(_pipeline, "is_running", False) if _pipeline else False
+    active_decoders = len([t for t in getattr(_pipeline, "_decoder_threads", []) if t.is_alive()]) if _pipeline and is_running else 0
+    total_streams = len(getattr(_pipeline, "video_paths", {})) if _pipeline else 0
+    
+    traffic_model_status = "ONLINE (YOLOv11-S)" if is_running else "STANDBY"
+    emergency_model_status = "ONLINE (Emergency-V1)" if is_running else "STANDBY"
+    for ms in health.model_statuses:
+        if ms.consecutive_failures > 0:
+            if "yolo" in ms.name.lower():
+                traffic_model_status = f"DEGRADED ({ms.consecutive_failures} fails)"
+            elif "emergency" in ms.name.lower():
+                emergency_model_status = f"DEGRADED ({ms.consecutive_failures} fails)"
+
+    fsm_state = _signal_controller.state if _signal_controller else "UNKNOWN"
+    fsm_status = "FAILSAFE" if fsm_state == "FLASHING_RED_FAILSAFE" else "RUNNING"
+    decision_engine_status = "RUNNING" if is_running and not stale else ("STALE" if stale else "STANDBY")
+    
+    is_docker = os.path.exists('/.dockerenv') or os.environ.get('UVH_MODE') == 'PRODUCTION'
+    docker_status = "CONTAINER" if is_docker else "LOCAL"
+
+    system_health = {
+        "system": "HEALTHY" if health.system_mode in ("NORMAL", "EMERGENCY") and is_running else ("STOPPED" if not is_running else health.system_mode),
+        "video_streams": f"{active_decoders}/{total_streams} Connected",
+        "vehicle_model": traffic_model_status,
+        "emergency_model": emergency_model_status,
+        "sort_tracking": "ACTIVE" if is_running else "STANDBY",
+        "signal_fsm": fsm_status,
+        "decision_engine": decision_engine_status,
+        "docker": docker_status
+    }
+
+    latencies = getattr(_pipeline, "latency_stats", {}) if _pipeline else {}
+
+    telemetry = {
+        "health": system_health,
+        "camera": {
+            "connected": health.camera_status.connected and (active_decoders > 0 if is_running else True),
+            "fps": health.camera_status.fps,
+            "resolution": health.camera_status.resolution
+        },
+        "pipeline": {
+            "drop_rate": health.frame_drop_rate,
+            "queue_depth": health.queue_depth,
+            "frame_age_at_decision": health.frame_age_at_decision,
+            "ai_fps": getattr(_pipeline, "ai_fps_rates", {}) if _pipeline else {}
+        },
+        "latency": {
+            "decode_to_submit_ms": latencies.get("decode_to_submit_ms", 0.0),
+            "inference_ms": latencies.get("inference_ms", 0.0),
+            "tracking_ms": latencies.get("tracking_ms", 0.0),
+            "decision_ms": latencies.get("decision_ms", 0.0),
+            "total_latency_ms": latencies.get("total_latency_ms", 0.0),
+            "emergency_detection_delay_ms": latencies.get("emergency_detection_delay_ms"),
+            "last_inference_ts": latencies.get("last_inference_ts", 0.0)
+        },
+        "fps": {
+            "source_video_fps": getattr(_pipeline, "source_fps", {}) if _pipeline else {},
+            "ai_inference_fps": getattr(_pipeline, "ai_fps_rates", {}) if _pipeline else {},
+            "dashboard_refresh_hz": 10.0
+        },
+        "models": [
+            {
+                "name": ms.name,
+                "loaded": ms.loaded,
+                "consecutive_failures": ms.consecutive_failures,
+                "last_latency_ms": ms.last_latency_ms
+            }
+            for ms in health.model_statuses
+        ]
+    }
+
+    state = {
+        "timestamp": now,
+        "system_mode": health.system_mode,
+        "degraded_reasons": health.degraded_reasons,
+        "signal": signal_status,
+        "decision": {
+            "selected_road": selected_road,
+            "reason": decision_reason,
+            "explanation": explanation,
+            "stale": stale
+        },
+        "roads": road_states,
+        "emergencies": emergencies,
+        "emergency_history": emergency_history,
+        "telemetry": telemetry
+    }
+    
+    return state
+
+
+@app.get("/")
+def read_root():
+    with open(os.path.join(static_dir, "index.html"), "r", encoding="utf-8") as f:
+        return HTMLResponse(
+            content=f.read(),
+            headers={
+                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                "Pragma": "no-cache",
+                "Expires": "0"
+            }
+        )
+
+
+@app.get("/api/state")
+def get_state():
+    return build_dashboard_state()
+
+
+@app.get("/api/sources")
+def get_video_sources():
+    """Return authoritative Road 1–Road 4 video source mapping and metadata."""
+    return {
+        "sources": _active_sources,
+        "pipeline_running": _pipeline.is_running if _pipeline else False
+    }
+
+
+@app.post("/api/reset_sources")
+def reset_video_sources():
+    """Reset all 4 road video sources to original defaults."""
+    global _active_sources
+    _active_sources = {k: dict(v) for k, v in DEFAULT_VIDEO_SOURCES.items()}
+    if _pipeline:
+        for rid, src in _active_sources.items():
+            _pipeline.update_video_source(rid, src["path"])
+        if _pipeline.is_running:
+            _pipeline.stop()
+    logger.info("[API] All road video sources reset to original default videos.")
+    return {
+        "status": "reset",
+        "sources": _active_sources,
+        "pipeline_running": False,
+        "message": "All road video sources reset to original defaults. Click START ANALYSIS to begin."
+    }
+
+
+@app.post("/api/upload/{road_id}")
+async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
+    """Upload, validate, and register a custom prerecorded video for Road 1, 2, 3, or 4."""
+    if road_id not in (1, 2, 3, 4):
+        raise HTTPException(status_code=400, detail=f"Invalid road_id {road_id}. Must be 1, 2, 3, or 4.")
+
+    if not file or not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided or missing filename.")
+
+    filename = file.filename
+    ext = os.path.splitext(filename)[1].lower()
+    allowed_exts = {".mp4", ".avi", ".mov", ".mkv"}
+    if ext not in allowed_exts:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported video format '{ext}'. Allowed extensions: {', '.join(sorted(allowed_exts))}"
+        )
+
+    safe_name = "".join(c for c in filename if c.isalnum() or c in "._-").strip()
+    if not safe_name:
+        safe_name = f"video_{road_id}{ext}"
+
+    # Dedicated custom upload directory — NEVER overwrites default videos
+    timestamp = int(time.time())
+    dest_filename = f"road_{road_id}_{timestamp}_{safe_name}"
+    dest_path = os.path.join(CUSTOM_UPLOAD_DIR, dest_filename)
+
+    total_bytes = 0
+    try:
+        with open(dest_path, "wb") as buffer:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                buffer.write(chunk)
+    except Exception as e:
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise HTTPException(status_code=500, detail=f"Failed to write file to disk: {e}")
+
+    if total_bytes == 0:
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise HTTPException(status_code=400, detail="Empty video file rejected (0 bytes).")
+
+    # Validate video with OpenCV decode
+    cap = cv2.VideoCapture(dest_path)
+    if not cap.isOpened():
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise HTTPException(status_code=400, detail="Corrupt video: OpenCV cannot open video stream.")
+
+    fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 0
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 0
+
+    if total_frames <= 0 or width <= 0 or height <= 0 or fps <= 0:
+        cap.release()
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise HTTPException(status_code=400, detail="Corrupt or invalid video: Missing frames or invalid dimensions/framerate.")
+
+    ret, test_frame = cap.read()
+    cap.release()
+    if not ret or test_frame is None or test_frame.size == 0:
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise HTTPException(status_code=400, detail="Corrupt video: Failed to decode first video frame.")
+
+    duration_s = round(total_frames / fps, 2)
+    _active_sources[road_id] = {
+        "path": dest_path,
+        "filename": filename,
+        "custom": True,
+        "resolution": f"{width}x{height}",
+        "fps": round(fps, 2),
+        "duration": duration_s,
+        "total_frames": total_frames,
+        "size_bytes": total_bytes
+    }
+
+    if _pipeline:
+        _pipeline.update_video_source(road_id, dest_path)
+        # Requirement 9 & 10: Do not start inference automatically. Require user to click START explicitly.
+        if _pipeline.is_running:
+            _pipeline.stop()
+            logger.info(f"[API] VideoPipeline stopped upon new upload for Road {road_id}. Awaiting explicit START.")
+
+    logger.info(
+        f"[API] Road {road_id} custom video uploaded: {filename} ({width}x{height} @ {fps:.1f}fps, {duration_s}s)"
+    )
+
+    return {
+        "status": "success",
+        "road_id": road_id,
+        "filename": filename,
+        "saved_path": dest_path,
+        "resolution": f"{width}x{height}",
+        "fps": round(fps, 2),
+        "duration": duration_s,
+        "total_frames": total_frames,
+        "custom": True,
+        "pipeline_running": False,
+        "message": f"Road {road_id} video '{filename}' uploaded and validated successfully. Click START ANALYSIS to begin processing."
+    }
+
+
+@app.post("/api/start")
+def start_analysis():
+    logger.info("[API] Received /api/start command")
+    if _decision_store:
+        _decision_store.clear()
+    if _signal_controller:
+        _signal_controller._current_phase_is_emergency = False
+        _signal_controller._emergency_preemption = False
+    if _pipeline:
+        if _pipeline.is_running:
+            _pipeline.stop()
+        for rid, src in _active_sources.items():
+            _pipeline.video_paths[rid] = src["path"]
+        _pipeline.start()
+        logger.info("[API] VideoPipeline started by /api/start with sources: %s", {r: _active_sources[r]["filename"] for r in _active_sources})
+    return {
+        "status": "started",
+        "running": _pipeline.is_running if _pipeline else False,
+        "sources": {r: _active_sources[r]["filename"] for r in _active_sources}
+    }
+
+@app.post("/api/stop")
+def stop_analysis():
+    logger.info("[API] Received /api/stop command")
+    if _pipeline and _pipeline.is_running:
+        _pipeline.stop()
+        logger.info("[API] VideoPipeline stopped by /api/stop")
+    if _decision_store:
+        _decision_store.clear()
+    if _signal_controller:
+        _signal_controller._current_phase_is_emergency = False
+        _signal_controller._emergency_preemption = False
+    return {"status": "stopped", "running": _pipeline.is_running if _pipeline else False}
+
+def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None):
+    from schemas.contracts import get_vehicle_category_name, get_emergency_display_name
+
+    out_frame = frame.copy()
+    h, w = out_frame.shape[:2]
+
+    # Coordinate scaling factor if display frame was downscaled (e.g. 4K Road 2)
+    sx = 1.0
+    sy = 1.0
+    if source_res and len(source_res) == 2:
+        src_w, src_h = source_res
+        if src_w > 0 and src_h > 0:
+            sx = w / float(src_w)
+            sy = h / float(src_h)
+
+    for t in tracks:
+        if hasattr(t, 'bbox') and len(t.bbox) == 4:
+            x1, y1, x2, y2 = t.bbox
+            bx1, by1 = int(x1 * sx), int(y1 * sy)
+            bx2, by2 = int(x2 * sx), int(y2 * sy)
+            cv2.rectangle(out_frame, (bx1, by1), (bx2, by2), (0, 255, 128), 2)
+            v_class = get_vehicle_category_name(getattr(t, "category_id", 0))
+            label = f"#{t.track_id} {v_class}"
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
+            cv2.rectangle(out_frame, (bx1, max(0, by1 - th - 6)), (bx1 + tw + 4, max(th + 6, by1)), (0, 180, 80), -1)
+            cv2.putText(out_frame, label, (bx1 + 2, max(th, by1 - 3)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 1, cv2.LINE_AA)
+
+    for e in emergencies:
+        if hasattr(e, 'bbox') and e.bbox and len(e.bbox) == 4:
+            x1, y1, x2, y2 = e.bbox
+            bx1, by1 = int(x1 * sx), int(y1 * sy)
+            bx2, by2 = int(x2 * sx), int(y2 * sy)
+            cv2.rectangle(out_frame, (bx1, by1), (bx2, by2), (0, 0, 255), 3)
+            v_name = get_emergency_display_name(getattr(e, "category_id", 100))
+            conf_val = getattr(e, "confidence", 0.0)
+            label = f"EMG:{e.track_id} {v_name} ({conf_val:.2f})"
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 2)
+            cv2.rectangle(out_frame, (bx1, max(0, by1 - th - 6)), (bx1 + tw + 4, max(th + 6, by1)), (0, 0, 220), -1)
+            cv2.putText(out_frame, label, (bx1 + 2, max(th, by1 - 3)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_AA)
+
+    ret, buffer = cv2.imencode('.jpg', out_frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    return buffer.tobytes() if ret else None
+
+
+@app.get("/api/video/{road_id}")
+async def video_feed_road(road_id: int, request: Request):
+    if not _pipeline:
+        return {"error": "Pipeline not injected"}
+
+    async def frame_generator():
+        last_frame_seq = None
+
+        while True:
+            if await request.is_disconnected():
+                break
+
+            # Poll display_seq to detect newly available decoded playback frame
+            frame_seq = getattr(_pipeline, "display_seq", {}).get(road_id, 0)
+            if frame_seq == last_frame_seq:
+                await asyncio.sleep(0.002)
+                continue
+
+            frame = getattr(_pipeline, "display_frames", {}).get(road_id)
+            if frame is None:
+                import numpy as np
+                out_frame = np.zeros((480, 640, 3), dtype=np.uint8)
+                cv2.putText(out_frame, f"Road {road_id} - Waiting for stream...", (60, 240),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                ret, buffer = cv2.imencode('.jpg', out_frame)
+                if ret:
+                    yield (b'--frame\r\n'
+                           b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+                await asyncio.sleep(0.1)
+                continue
+
+            last_frame_seq = frame_seq
+
+            tracks = getattr(_pipeline, "latest_tracks", {}).get(road_id, [])
+            emergencies = getattr(_pipeline, "latest_emergencies", {}).get(road_id, [])
+            source_res = getattr(_pipeline, "source_resolutions", {}).get(road_id)
+
+            jpeg_bytes = await asyncio.to_thread(
+                _draw_and_encode_jpeg, frame, tracks, emergencies, source_res
+            )
+            if jpeg_bytes:
+                yield (b'--frame\r\n'
+                       b'Content-Type: image/jpeg\r\n\r\n' + jpeg_bytes + b'\r\n')
+
+    return StreamingResponse(frame_generator(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+@app.get("/api/video_old")
+async def video_feed():
+    """MJPEG stream with overlays using latest pipeline state."""
+    if not _pipeline:
+        return {"error": "Pipeline not injected"}
+
+    async def frame_generator():
+        while True:
+            # Check if pipeline has frame
+            frame = getattr(_pipeline, "latest_frame", None)
+            if frame is not None:
+                # Copy frame for drawing
+                out_frame = frame.copy()
+                
+                # Draw tracks
+                tracks = getattr(_pipeline, "latest_tracks", [])
+                for t in tracks:
+                    if hasattr(t, 'bbox') and len(t.bbox) == 4:
+                        x1, y1, x2, y2 = map(int, t.bbox)
+                        cv2.rectangle(out_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                        label = f"T:{t.track_id} R:{t.road_id}"
+                        cv2.putText(out_frame, label, (x1, max(0, y1-5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0,255,0), 2)
+                        
+                # Draw emergencies
+                emergencies = getattr(_pipeline, "latest_emergencies", [])
+                for e in emergencies:
+                    # e is EmergencyEvent; check if it has bbox
+                    if hasattr(e, 'bbox') and e.bbox and len(e.bbox) == 4:
+                        x1, y1, x2, y2 = map(int, e.bbox)
+                        cv2.rectangle(out_frame, (x1, y1), (x2, y2), (0, 0, 255), 3)
+                        label = f"EMG:{e.track_id}"
+                        cv2.putText(out_frame, label, (x1, max(0, y1-5)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 2)
+                
+                # Draw mismatched warning if applicable
+                health_snap = _health_monitor.get_snapshot()
+                if "roi_mismatch" in health_snap.degraded_reasons:
+                    cv2.putText(out_frame, "ROI MISMATCH (DEGRADED)", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0,165,255), 3)
+
+                ret, buffer = cv2.imencode('.jpg', out_frame)
+                if ret:
+                    yield (b'--frame\r\n'
+                           b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+            await asyncio.sleep(0.1)
+
+    return StreamingResponse(frame_generator(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+@app.get("/api/stream")
+async def state_stream(request: Request):
+    """Server-Sent Events endpoint for real-time dashboard updates."""
+    async def event_generator():
+        loop = asyncio.get_running_loop()
+        wakeup_event = asyncio.Event()
+        store = _decision_store
+        if store is not None and hasattr(store, "register_sse_listener"):
+            store.register_sse_listener(loop, wakeup_event)
+        try:
+            while True:
+                if await request.is_disconnected():
+                    break
+
+                state = build_dashboard_state()
+                yield {
+                    "event": "update",
+                    "data": json.dumps(state)
+                }
+                # Wake immediately on immediate emergency publication, else stream at 10 Hz
+                try:
+                    await asyncio.wait_for(wakeup_event.wait(), timeout=0.1)
+                    wakeup_event.clear()
+                except asyncio.TimeoutError:
+                    pass
+        finally:
+            if store is not None and hasattr(store, "unregister_sse_listener"):
+                store.unregister_sse_listener(loop, wakeup_event)
+
+    return EventSourceResponse(event_generator())

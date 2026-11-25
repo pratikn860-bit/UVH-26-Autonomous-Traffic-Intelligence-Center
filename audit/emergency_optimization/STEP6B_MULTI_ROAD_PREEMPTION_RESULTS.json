@@ -1,0 +1,63 @@
+{
+  "scenario": 1,
+  "sequential_green_roads": [
+    4,
+    2
+  ],
+  "yellow_durations_sec": [
+    3.0,
+    3.0
+  ],
+  "all_red_durations_sec": [
+    2.0,
+    2.0
+  ],
+  "transitions": [
+    {
+      "at": 1.2,
+      "from": "GREEN",
+      "to": "YELLOW",
+      "active_road": null,
+      "next_road": 4
+    },
+    {
+      "at": 4.2,
+      "from": "YELLOW",
+      "to": "ALL_RED_CLEARANCE",
+      "active_road": null,
+      "next_road": 4
+    },
+    {
+      "at": 6.2,
+      "from": "ALL_RED_CLEARANCE",
+      "to": "GREEN",
+      "active_road": 4,
+      "next_road": null
+    },
+    {
+      "at": 8.3,
+      "from": "GREEN",
+      "to": "YELLOW",
+      "active_road": null,
+      "next_road": 2
+    },
+    {
+      "at": 11.3,
+      "from": "YELLOW",
+      "to": "ALL_RED_CLEARANCE",
+      "active_road": null,
+      "next_road": 2
+    },
+    {
+      "at": 13.3,
+      "from": "ALL_RED_CLEARANCE",
+      "to": "GREEN",
+      "active_road": 2,
+      "next_road": null
+    }
+  ],
+  "direct_green_to_green": false,
+  "overlapping_events_preserved": true,
+  "pass": true,
+  "elapsed_sec": 0.196
+}

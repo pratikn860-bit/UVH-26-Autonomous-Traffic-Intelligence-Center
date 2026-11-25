@@ -1,0 +1,24 @@
+{
+  "scenario": 3,
+  "false_confirmations": 0,
+  "false_immediate_publications": 0,
+  "tier0_threshold_sec": 1.2,
+  "tier2_threshold_sec": 0.8,
+  "roads_1_to_3_elig_to_start_sec": {
+    "p50": 0.712,
+    "p95": 1.039,
+    "max": 1.039
+  },
+  "roads_1_to_3_elig_to_completion_sec": {
+    "p50": 0.877,
+    "p95": 1.204,
+    "max": 1.204
+  },
+  "roads_1_to_3_inter_service_sec": {
+    "p50": 1.204,
+    "p95": 1.204,
+    "max": 1.204
+  },
+  "pass": true,
+  "elapsed_sec": 0.293
+}

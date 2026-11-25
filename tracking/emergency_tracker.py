@@ -38,6 +38,7 @@ import threading
 from collections import deque
 from typing import List, Optional
 
+from configs.constants import MIN_EMERGENCY_CONFIDENCE
 from schemas.contracts import Detection, EmergencyEvent, RoadId
 from system_health.health_monitor import NullHealthMonitor
 
@@ -235,6 +236,10 @@ class EmergencyTracker:
         """
         if not emergency_evaluated:
             return []
+
+        # Enforce final confirmation threshold: sub-threshold (< 0.60) scheduling hints
+        # must never accumulate hits toward 3-of-5 confirmation.
+        detections = [d for d in detections if d.score >= MIN_EMERGENCY_CONFIDENCE]
 
         with self._lock:
             # Match detections to existing tracks via greedy IoU

@@ -1,0 +1,35 @@
+{
+  "scenario": 2,
+  "cases": [
+    {
+      "case": "C1_YELLOW",
+      "signal_state": "YELLOW",
+      "event_age_sec": 25.8,
+      "cleanup_ts": 27.0,
+      "retained": true
+    },
+    {
+      "case": "C2_ALL_RED",
+      "signal_state": "ALL_RED_CLEARANCE",
+      "event_age_sec": 26.8,
+      "cleanup_ts": 28.0,
+      "retained": true
+    },
+    {
+      "case": "C3_EMERGENCY_GREEN",
+      "signal_state": "GREEN_R4",
+      "event_age_sec": 28.8,
+      "cleanup_ts": 30.0,
+      "retained": true
+    },
+    {
+      "case": "C4_POST_RELEASE_NORMAL",
+      "signal_state": "GREEN_R1",
+      "event_age_sec": 40.2,
+      "cleanup_ts": 41.4,
+      "purged": true
+    }
+  ],
+  "pass": true,
+  "elapsed_sec": 0.048
+}

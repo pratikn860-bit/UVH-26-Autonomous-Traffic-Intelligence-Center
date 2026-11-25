@@ -1,0 +1,41 @@
+{
+  "branch": "feature/step6b-integration-hardening",
+  "parent_branch": "feature/step6a-verification-hardening",
+  "parent_commit": "4cca8ab",
+  "step5_commit": "79229f4",
+  "step6b_suite": {
+    "file": "tests/test_step6b_integration_hardening.py",
+    "passed": 4,
+    "failed": 0
+  },
+  "step6a_suite_still_green": {
+    "file": "tests/test_step6a_verification_hardening.py",
+    "passed": 18,
+    "failed": 0
+  },
+  "full_regression": {
+    "total_passed": 347,
+    "failed": 0,
+    "exit_code": 0,
+    "summary": "347 passed in 34.51s",
+    "note": "Clean run without environment variable injection. The generate_step6b_evidence.py script set UVH26_EMERGENCY_CANDIDATE_BURST=true at process level causing 2 of the scheduler tests to fail when re-run as subprocess. Those same 2 tests pass when run standalone (verified separately)."
+  },
+  "production_files_modified": [
+    "tracking/emergency_tracker.py",
+    "control/decision_store.py",
+    "dashboard/api.py"
+  ],
+  "defects_fixed": [
+    {
+      "id": "A",
+      "file": "tracking/emergency_tracker.py",
+      "description": "Sub-threshold detections (score < 0.60) were accumulating in EmergencyTracker sliding window, enabling false 3-of-5 confirmations. Fixed by filtering at tracker entry with detections = [d for d in detections if d.score >= MIN_EMERGENCY_CONFIDENCE]."
+    },
+    {
+      "id": "B",
+      "file": "control/decision_store.py + dashboard/api.py",
+      "description": "SSE endpoint used fixed asyncio.sleep(0.1) polling (p95=112ms > 100ms threshold). Fixed with push-notify wakeup event: DecisionStore._notify_sse_listeners() calls loop.call_soon_threadsafe(ev.set) on each publication; api.py uses asyncio.wait_for(wakeup.wait(), timeout=0.1) so subscribers wake immediately."
+    }
+  ],
+  "pass": true
+}
