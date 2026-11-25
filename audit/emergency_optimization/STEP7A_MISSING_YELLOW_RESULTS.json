@@ -1,12 +1,18 @@
 {
   "audit": "Part B - Missing Road 4 YELLOW Transitions (optimized_on_01, optimized_on_02)",
   "overall_status": "PREEMPTION_COMPLETED_WITH_SIGNAL_INSTRUMENTATION_MISSING",
+  "terminology_note": "Supplemental audited fields added in Step 8 without altering historical Step 7 fields.",
   "trials": [
     {
       "trial_id": "optimized_on_01",
       "classification": "PREEMPTION_COMPLETED",
       "instrumentation_classification": "SIGNAL_INSTRUMENTATION_MISSING",
       "r1_confirmed": 1,
+      "false_emergency_confirmations": 1,
+      "false_preemption_requests": 1,
+      "false_yellow_initiations": 1,
+      "false_emergency_green_grants": 0,
+      "conflicting_green_phases": 0,
       "t0_to_t2_ms": 655.261,
       "t0_to_t4_ms": 656.86,
       "recorded_t5_yellow_ms": null,
@@ -19,6 +25,11 @@
       "classification": "PREEMPTION_COMPLETED",
       "instrumentation_classification": "SIGNAL_INSTRUMENTATION_MISSING",
       "r1_confirmed": 1,
+      "false_emergency_confirmations": 1,
+      "false_preemption_requests": 1,
+      "false_yellow_initiations": 1,
+      "false_emergency_green_grants": 0,
+      "conflicting_green_phases": 0,
       "t0_to_t2_ms": 753.612,
       "t0_to_t4_ms": 756.223,
       "recorded_t5_yellow_ms": null,
@@ -33,11 +44,11 @@
       "0.00s: FSM_TRANS GREEN -> YELLOW (initial normal cycle to Road 2)",
       "3.01s: FSM_TRANS YELLOW -> ALL_RED_CLEARANCE (next=2)",
       "5.06s: FSM_TRANS ALL_RED_CLEARANCE -> GREEN (active=2)",
-      "6.10s: TRK R1 APPROACHING (cat=102 false positive) -> FSM_TRANS GREEN -> YELLOW (next=1)",
+      "6.10s: TRK R1 APPROACHING (cat=102 false emergency confirmation) -> FSM_TRANS GREEN -> YELLOW (next=1, false YELLOW initiation)",
       "8.08s: TRK R4 APPROACHING (cat=100 ambulance) -> FSM_REQ(road=4, EMERGENCY_PREEMPTION) -> True (cur=YELLOW, next updated 1->4 in-place!)",
       "9.16s: FSM_TRANS YELLOW -> ALL_RED_CLEARANCE (next=4)",
-      "11.19s: FSM_TRANS ALL_RED_CLEARANCE -> GREEN (active=4) \u2014 Road 4 received emergency GREEN!"
+      "11.19s: FSM_TRANS ALL_RED_CLEARANCE -> GREEN (active=4) — Road 4 received emergency GREEN; 0 false emergency GREEN grants to Road 1."
     ],
-    "root_cause": "In both optimized_on_01 and optimized_on_02 (and control_off_05), Road 1 confirmed an APPROACHING false positive shortly before Road 4 confirmed, putting SignalStateMachine into YELLOW (next=1). When Road 4 confirmed ~2s later, request_transition(4, EMERGENCY_PREEMPTION) updated _next_road=4 in-place while fsm.state remained YELLOW. Because step7_trial_worker.py only checked `if fsm.state != prev_state:`, it missed the in-place _next_road=4 retargeting and recorded T5_YELLOW_ns=None even though Road 4 completed YELLOW -> ALL_RED_CLEARANCE -> GREEN."
+    "root_cause": "In both optimized_on_01 and optimized_on_02, Road 1 generated a false emergency confirmation, triggering a false preemption request and false YELLOW initiation (next=1). When Road 4 confirmed ~2s later, request_transition(4, EMERGENCY_PREEMPTION) updated _next_road=4 in-place while fsm.state remained YELLOW. Because step7_trial_worker.py only checked `if fsm.state != prev_state:`, it missed the in-place _next_road=4 retargeting and recorded T5_YELLOW_ns=None even though Road 4 completed YELLOW -> ALL_RED_CLEARANCE -> GREEN and Road 1 received 0 false emergency GREEN grants."
   }
 }

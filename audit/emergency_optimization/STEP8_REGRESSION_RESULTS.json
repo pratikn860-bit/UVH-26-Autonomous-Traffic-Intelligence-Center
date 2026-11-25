@@ -1,0 +1,44 @@
+{
+  "branch": "feature/step8-final-release-verification",
+  "base_commit": "e824a97",
+  "production_files_modified": [],
+  "production_files_modified_count": 0,
+  "targeted_suites": [
+    {
+      "file": "tests/test_step6a_verification_hardening.py",
+      "collected": 18,
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "duration_sec": 4.44,
+      "exit_code": 0
+    },
+    {
+      "file": "tests/test_step6b_integration_hardening.py",
+      "collected": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "duration_sec": 7.25,
+      "exit_code": 0
+    },
+    {
+      "file": "tests/test_step6b_hardening_A_B.py",
+      "collected": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "duration_sec": 0.88,
+      "exit_code": 0
+    }
+  ],
+  "full_regression": {
+    "command": "python -m pytest tests -q",
+    "collected": 369,
+    "passed": 369,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 24.23,
+    "exit_code": 0
+  }
+}

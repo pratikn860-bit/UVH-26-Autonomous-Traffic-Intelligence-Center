@@ -1,0 +1,72 @@
+{
+  "step": "Step 8 Final Release Verification",
+  "branch": "feature/step8-final-release-verification",
+  "overall_classification": "PROTOTYPE_COMPLETE_WITH_LIMITATIONS",
+  "scope_disclaimer": "Software prototype evaluated on prerecorded videos. NOT certified or ready for direct physical control of real-world traffic signals.",
+  "categories": [
+    {
+      "requirement_id": "R1_SOFTWARE_IMPLEMENTATION_INTEGRITY",
+      "description": "Software implementation integrity (Steps 5-7A, threshold/timing locks, 0 regressions)",
+      "evidence": "Commits 79229f4 -> 4cca8ab -> d102dd9 -> 6e63d08 -> 10510a5 -> e824a97; 369/369 tests pass (exit 0); 0 production files modified in Steps 7/7A/8.",
+      "actual_result": "All thresholds (0.15/0.60/3-of-5/10-miss/0.80s/1.20s) and signal timings (YELLOW>=3.0s, ALL-RED>=2.0s) preserved intact.",
+      "status": "PASS",
+      "remaining_limitation": "None for prototype software integrity."
+    },
+    {
+      "requirement_id": "R2_DETECTION_AND_TRACKING_RELIABILITY",
+      "description": "Emergency-V1 + YOLOv11-S detection and EmergencyTracker 3-of-5 rolling-window confirmation",
+      "evidence": "STEP7_BENCHMARK_RAW_RUNS.json, STEP7A_ROAD1_GROUND_TRUTH_RESULTS.json, tests/test_step6b_hardening_A_B.py (A1/A2).",
+      "actual_result": "10/10 (100%) Loop-1 Road 4 ambulance confirmation in optimized_on; true 5-obs rolling-window aging verified; however best.onnx emitted 3 false emergency confirmations on Road 1 (full-frame cat=102).",
+      "status": "PARTIAL",
+      "remaining_limitation": "best.onnx emits sporadic full-frame (~99.5% area) cat=102 false positives on normal highway traffic in road1.mp4; zero-FP on arbitrary real-world video is not guaranteed."
+    },
+    {
+      "requirement_id": "R3_SCHEDULER_PERFORMANCE",
+      "description": "4-tier asymmetric scheduler, candidate burst, and Roads 1-3 starvation ceilings (0.80s Tier 2 / 1.20s Tier 0)",
+      "evidence": "STEP7_BENCHMARK_SUMMARY.json, tests/test_step6a_verification_hardening.py (Issue A & B).",
+      "actual_result": "Emergency:Traffic ratio 2.589; 4-road cycle 376.32ms (vs 559.49ms control); Roads 1-3 mean service interval 0.497s, elig-to-start mean 0.497s / max 1.156s (single-trial peak 1.260s, elig-to-comp max 1.413s due to non-preemptive inference).",
+      "status": "PASS",
+      "remaining_limitation": "1.20s Tier 0 is a scheduler decision trigger, not a post-inference completion guarantee."
+    },
+    {
+      "requirement_id": "R4_SIGNAL_STATE_SAFETY_INVARIANTS",
+      "description": "SignalStateMachine safety invariants across all 20 benchmark trials and Step 6A/6B tests",
+      "evidence": "STEP7_BENCHMARK_SUMMARY.json, STEP7A_MISSING_YELLOW_RESULTS.json, tests/test_step6b_integration_hardening.py.",
+      "actual_result": "0 conflicting GREEN phases, 0 direct GREEN->GREEN transitions, 0 false emergency GREEN grants, min YELLOW=3.000s, min ALL-RED=2.001s; 2 false preemption requests / false YELLOW initiations on Road 1 in optimized_on_01/02 were retargeted in-place to Road 4 before ALL-RED.",
+      "status": "PASS",
+      "remaining_limitation": "False emergency confirmations from upstream model can still initiate YELLOW clearance before retargeting or recovery."
+    },
+    {
+      "requirement_id": "R5_EVENT_PUBLICATION_AND_SSE_DELIVERY",
+      "description": "DecisionStore TTL handoff, cross-thread wakeup, per-subscriber isolation, and zero lost-wakeup races",
+      "evidence": "tests/test_step6b_hardening_A_B.py (B1/B2/B3 Races 1-5), tests/test_step6b_integration_hardening.py (Scenario 2 & 4), STEP7_BENCHMARK_SUMMARY.json.",
+      "actual_result": "T3->T4 SSE push latency mean 3.10ms / P95 4.97ms / max 5.19ms in Step 7 (vs 43.64ms control); all 5 lost-wakeup race tests and 20-cycle leak test pass; TTL C1-C4 boundary tests pass.",
+      "status": "PASS",
+      "remaining_limitation": "None in software SSE delivery."
+    },
+    {
+      "requirement_id": "R6_BENCHMARK_EVIDENCE_QUALITY",
+      "description": "Step 7 10-run comparative benchmark evidence and Step 7A closure audit",
+      "evidence": "STEP7_FINAL_BENCHMARK_REPORT.md, STEP7A_BENCHMARK_CLOSURE_AUDIT.md, STEP7A_RECALCULATED_SUMMARY.json.",
+      "actual_result": "20 paired 62s trials completed cleanly; recalculation matches with 0 mismatches. Caveats: Mode B feature-flag ablation (4a22412 lacked app code), n=10 sample size (control_off n=4 confirmed / 6 timeouts), T0A==T1 hook defect (historical raw >=0.15 T0A not reconstructible), T5_YELLOW hook missed 2 in-place retargets.",
+      "status": "PARTIAL",
+      "remaining_limitation": "Historical raw >=0.15 T0A timestamps and pre-Step 5 Git code snapshot (4a22412) are unavailable without rerunning / restoring external code."
+    },
+    {
+      "requirement_id": "R7_REPRODUCIBILITY",
+      "description": "Asset SHA-256 verification, environment manifest, and deterministic/seeded test suites",
+      "evidence": "STEP7_ENVIRONMENT_MANIFEST.json, STEP7_GROUND_TRUTH_AND_RUN_MATRIX.json, STEP8_REGRESSION_RESULTS.json.",
+      "actual_result": "All 6 asset SHA-256 hashes, hardware/OS/package versions, and 369/369 passing tests recorded.",
+      "status": "PASS",
+      "remaining_limitation": "Live multi-threaded CPU scheduling exhibits natural wall-clock variance across runs."
+    },
+    {
+      "requirement_id": "R8_OPERATIONAL_DEPLOYMENT_SAFETY",
+      "description": "Readiness for direct physical control of real-world traffic signal hardware",
+      "evidence": "Prototype scope (prerecorded MP4s, CPU ONNX, software FSM, Road 1 model FPs).",
+      "actual_result": "Not evaluated against physical traffic controllers, NEMA/ATC hardware interlocks, environmental/weather variance, or safety-critical certification standards.",
+      "status": "NOT_VERIFIED",
+      "remaining_limitation": "Prototype uses prerecorded video streams only; NOT certified for direct physical traffic-signal control."
+    }
+  ]
+}

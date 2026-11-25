@@ -38,6 +38,23 @@ A full **383-frame scan** of [uploads/road1.mp4](file:///d:/uhv%20model/uploads/
 
 ---
 
+## Clarification: False Confirmations vs. False Signal Preemptions
+
+To avoid ambiguity in the phrase *"zero false preemptions"*, this audit distinguishes five exact stages:
+
+1. **`False emergency confirmation`:** A non-emergency vehicle is confirmed as an emergency (`APPROACHING`).
+2. **`False preemption request`:** A false confirmation triggers an emergency preemption request to the signal controller.
+3. **`False YELLOW initiation`:** A false preemption request initiates `YELLOW` clearance.
+4. **`False emergency GREEN grant`:** `GREEN` is actually granted to an incorrectly identified emergency road.
+5. **`Conflicting GREEN phases`:** Two incompatible roads receive `GREEN` simultaneously.
+
+Audited counts across the 20 Step 7 trials:
+- **`control_off_05`:** `1` false emergency confirmation (`published_count = 0`), **`0` false preemption requests**, **`0` false `YELLOW` initiations**, **`0` false emergency `GREEN` grants**, **`0` conflicting `GREEN` phases**.
+- **`optimized_on_01` & `optimized_on_02`:** `1` false emergency confirmation each, **`1` false preemption request** each, and **`1` false `YELLOW` initiation** each (`_next_road = 1`), both of which were retargeted in-place to the genuine Road 4 ambulance before `ALL-RED` completed. **`0` false emergency `GREEN` grants** and **`0` conflicting `GREEN` phases** occurred.
+- **Aggregate across all 20 trials:** `3` false emergency confirmations, `2` false preemption requests, `2` false `YELLOW` initiations, **`0` false emergency `GREEN` grants**, and **`0` conflicting `GREEN` phases**.
+
+---
+
 ## 3. Part B — Optimized Trials 01 & 02 Missing Road 4 `YELLOW` Lifecycle
 
 Runtime lifecycle tracing ([scratch/trace_part_b.py](file:///d:/uhv%20model/scratch/trace_part_b.py)) reproduced the exact sequence when Road 1 confirms an `APPROACHING` false positive shortly before Road 4 confirms:
@@ -84,7 +101,7 @@ Independent recalculation in [STEP7A_RECALCULATED_SUMMARY.json](file:///d:/uhv%2
 
 | Finding | Final Closure Status |
 |---|---|
-| **Road 1 `APPROACHING` events** | **Ground truth verified / False positives identified** (`best.onnx` full-frame `cat=102` hallucination on `road1.mp4`; `0` false preemptions) |
+| **Road 1 `APPROACHING` events** | **Ground truth verified / False positives identified** (`best.onnx` full-frame `cat=102` hallucination on `road1.mp4`: `3` false emergency confirmations, `2` false preemption requests & false `YELLOW` initiations, `0` false emergency `GREEN` grants, `0` conflicting `GREEN` phases) |
 | **Missing Road 4 `YELLOW` (`optimized_on_01`, `02`)** | **Legitimate superseded/retargeted `YELLOW` + Instrumentation defect** (`PREEMPTION_COMPLETED` / `SIGNAL_INSTRUMENTATION_MISSING`) |
 | **`T0A` / `T1` identical values** | **Instrumentation defect identified** (`detector.detect()` returns `>= 0.60` only; raw `0.15..0.60` `T0A` not reconstructible from original 20-run logs) |
 

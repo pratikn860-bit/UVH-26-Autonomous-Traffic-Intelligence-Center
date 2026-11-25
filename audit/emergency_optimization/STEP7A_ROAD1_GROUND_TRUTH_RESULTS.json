@@ -1,6 +1,14 @@
 {
   "audit": "Part A - Road 1 APPROACHING Confirmation Audit",
   "overall_status": "GROUND_TRUTH_VERIFIED_FALSE_POSITIVES_IDENTIFIED",
+  "terminology_note": "Supplemental audited fields added in Step 8 without altering historical Step 7 fields.",
+  "aggregate_supplemental_counts": {
+    "false_emergency_confirmations": 3,
+    "false_preemption_requests": 2,
+    "false_yellow_initiations": 2,
+    "false_emergency_green_grants": 0,
+    "conflicting_green_phases": 0
+  },
   "road1_video_scan": {
     "path": "uploads/road1.mp4",
     "total_frames": 383,
@@ -39,8 +47,13 @@
       "published_count": 1,
       "raw_detections_count": 11,
       "false_preemptions_r1_3": 0,
+      "false_emergency_confirmations": 1,
+      "false_preemption_requests": 1,
+      "false_yellow_initiations": 1,
+      "false_emergency_green_grants": 0,
+      "conflicting_green_phases": 0,
       "classification": "FALSE_POSITIVE",
-      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615). Triggered a false preemption request and false YELLOW initiation, retargeted in-place to Road 4 before ALL-RED; 0 false emergency GREEN grants."
     },
     {
       "trial_id": "optimized_on_02",
@@ -50,8 +63,13 @@
       "published_count": 1,
       "raw_detections_count": 12,
       "false_preemptions_r1_3": 0,
+      "false_emergency_confirmations": 1,
+      "false_preemption_requests": 1,
+      "false_yellow_initiations": 1,
+      "false_emergency_green_grants": 0,
+      "conflicting_green_phases": 0,
       "classification": "FALSE_POSITIVE",
-      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615). Triggered a false preemption request and false YELLOW initiation, retargeted in-place to Road 4 before ALL-RED; 0 false emergency GREEN grants."
     },
     {
       "trial_id": "control_off_05",
@@ -61,8 +79,13 @@
       "published_count": 0,
       "raw_detections_count": 10,
       "false_preemptions_r1_3": 0,
+      "false_emergency_confirmations": 1,
+      "false_preemption_requests": 0,
+      "false_yellow_initiations": 0,
+      "false_emergency_green_grants": 0,
+      "conflicting_green_phases": 0,
       "classification": "FALSE_POSITIVE",
-      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615)."
+      "evidence": "Full 383-frame scan of uploads/road1.mp4 with DualInferenceDetector (best.onnx) and visual inspection of frames 141 and 213 confirm zero emergency vehicles on Road 1. best.onnx emits a full-frame (~99.5% area) cat=102 (Police Vehicle) false-positive bbox [1.5, 0.0, 638.0, 360.0] across frames 138-150 (0.603-0.730), 205-218 (0.603-0.634), and 298-307 (0.601-0.615). published_count=0 so no false preemption request or YELLOW initiation occurred."
     }
   ]
 }
