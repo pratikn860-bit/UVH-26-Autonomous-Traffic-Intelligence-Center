@@ -1,0 +1,64 @@
+{
+  "road4_ground_truth": {
+    "path": "uploads/road4.mp4",
+    "resolution": "480x864",
+    "fps": 60.0,
+    "total_frames": 606,
+    "duration_sec": 10.1,
+    "ambulance_first_frame": 440,
+    "ambulance_first_time_sec": 7.333,
+    "ambulance_last_frame": 578,
+    "ambulance_last_time_sec": 9.633,
+    "total_visible_frames_detected": 71,
+    "category_id": 100
+  },
+  "roads_1_to_3_audit": {
+    "road1": {
+      "path": "uploads/road1.mp4",
+      "res": "640x360",
+      "fps": 25.0,
+      "frames": 383,
+      "dur_s": 15.32,
+      "raw_emg_note": "1 isolated raw Emergency-V1 hit at frame 150 (score=0.618, cat=102) sampled at step=15; rejected by 3-of-5 confirmation."
+    },
+    "road2": {
+      "path": "uploads/road2.mp4",
+      "res": "3840x2160",
+      "fps": 50.0,
+      "frames": 2208,
+      "dur_s": 44.16,
+      "raw_emg_note": "2 raw Emergency-V1 hits at frames 1785 (0.856, cat=101) and 1800 (0.823, cat=101) around t=35.7s-36.0s; inspected per trial in detection_audit."
+    },
+    "road3": {
+      "path": "uploads/road3.mp4",
+      "res": "360x640",
+      "fps": 29.94,
+      "frames": 462,
+      "dur_s": 15.43,
+      "raw_emg_note": "0 raw emergency detections."
+    }
+  },
+  "execution_order": [
+    "control_off_01",
+    "optimized_on_01",
+    "control_off_02",
+    "optimized_on_02",
+    "control_off_03",
+    "optimized_on_03",
+    "control_off_04",
+    "optimized_on_04",
+    "control_off_05",
+    "optimized_on_05",
+    "control_off_06",
+    "optimized_on_06",
+    "control_off_07",
+    "optimized_on_07",
+    "control_off_08",
+    "optimized_on_08",
+    "control_off_09",
+    "optimized_on_09",
+    "control_off_10",
+    "optimized_on_10"
+  ],
+  "playback_epoch_definition": "Epoch k begins at decoded local frame 1 after (k-1) EOF wraps; Road 4 wraps every 606 frames (10.10s)."
+}

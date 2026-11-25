@@ -1,0 +1,63 @@
+{
+  "git": {
+    "branch": "feature/step7-benchmark",
+    "optimized_commit": "6e63d0838199c4323616411ccc8622231d0f3df0",
+    "historical_upstream_commit": "4a22412775adb6f97f22735647afee976b4638a0",
+    "preserved_chain": [
+      "4a22412",
+      "79229f4",
+      "4cca8ab",
+      "d102dd9",
+      "6e63d08"
+    ]
+  },
+  "hardware": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu_model": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "physical_cores": 6,
+    "logical_cores": 12,
+    "total_ram_gb": 15.23,
+    "gpu": "None (CUDA available: False)"
+  },
+  "software": {
+    "python": "3.14.3",
+    "opencv": "4.10.0",
+    "onnxruntime": "1.29.0",
+    "onnx_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "assets_sha256": [
+    {
+      "path": "uploads/road1.mp4",
+      "size_bytes": 1012431,
+      "sha256": "fd14479af08056839abe9d23d3adc795886d11ac20cc79bc8512fe080afb2e7e"
+    },
+    {
+      "path": "uploads/road2.mp4",
+      "size_bytes": 137573187,
+      "sha256": "142e720aff8c8f6791d345d5d3afd86b6bfd81e654b4cf73d95f7f673f2032dd"
+    },
+    {
+      "path": "uploads/road3.mp4",
+      "size_bytes": 1176433,
+      "sha256": "491b472490f97def781129a4894f72ced3e48fd482d4b46e8cece247c5c8f297"
+    },
+    {
+      "path": "uploads/road4.mp4",
+      "size_bytes": 2228447,
+      "sha256": "e985a48a66708f629b53635dac4a7c159573e1bb221dbbc5d264f28ccc41d263"
+    },
+    {
+      "path": "weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.onnx",
+      "size_bytes": 37851458,
+      "sha256": "c41ae5b0bd1803bc0b896c749225b06e7748a5e481f029381bbacb1c6563e1bf"
+    },
+    {
+      "path": "weights/emergency/best.onnx",
+      "size_bytes": 37833798,
+      "sha256": "d98e94d34030c944f461f339052e5fd04d3a9a267778fc065e6b8986ffc65663"
+    }
+  ]
+}

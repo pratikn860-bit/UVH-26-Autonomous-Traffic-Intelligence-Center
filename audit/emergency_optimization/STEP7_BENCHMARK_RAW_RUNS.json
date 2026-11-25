@@ -1,0 +1,3567 @@
+{
+  "mode": "Mode B (Controlled Feature-Flag Ablation on 6e63d08)",
+  "trials": [
+    {
+      "trial_id": "control_off_01",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 8987043868500,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795621686.1444101
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 8988555088800,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.753,
+          "frame": 530,
+          "epoch": 1
+        },
+        "T1_ns": 8988555088800,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.753,
+          "bbox": [
+            11.111693749060999,
+            0.08727792593149039,
+            462.92666684664215,
+            136.5453326885517
+          ],
+          "frame": 530,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1511.22,
+        "T0_to_T1": 1511.22,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 8,
+          "2": 1,
+          "3": 0,
+          "4": 13
+        },
+        "candidate_hints_by_road": {
+          "1": 8,
+          "2": 1,
+          "3": 0,
+          "4": 13
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 114,
+          "2": 108,
+          "3": 107,
+          "4": 107
+        },
+        "traffic_turns_by_road": {
+          "1": 114,
+          "2": 108,
+          "3": 107,
+          "4": 107
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 436,
+        "total_traffic_turns": 436,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 137.94,
+        "mean_4road_cycle_ms": 551.77,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.5651,
+          "p95": 0.7755,
+          "max": 0.9256
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.5651,
+          "p95": 0.7755,
+          "max": 0.9256
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.703,
+          "p95": 0.9528,
+          "max": 1.1355
+        },
+        "tier2_triggers": 10,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 946.59,
+        "cpu_raw_peak_pct": 1079.6,
+        "cpu_norm_avg_pct": 78.88,
+        "cpu_norm_peak_pct": 89.97,
+        "rss_avg_mb": 1092.59,
+        "rss_peak_mb": 1150.97
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.047,
+          3.003,
+          3.04
+        ],
+        "all_red_durations_s": [
+          2.001,
+          2.05,
+          2.043
+        ],
+        "min_yellow_s": 3.003,
+        "min_all_red_s": 2.001,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 118.059,
+      "subprocess_elapsed_sec": 68.07
+    },
+    {
+      "trial_id": "optimized_on_01",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9054327004800,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795621753.427543
+        },
+        "T0_confirm_epoch_ns": 9054327004800,
+        "T0A_ns": 9054873075400,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6568,
+          "frame": 472,
+          "epoch": 1
+        },
+        "T1_ns": 9054873075400,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6568,
+          "bbox": [
+            6.629889855018029,
+            214.07039407583383,
+            409.2899921123799,
+            409.8665049626277
+          ],
+          "frame": 472,
+          "epoch": 1
+        },
+        "T2_ns": 9054982265400,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8846,
+          "frame": 479,
+          "epoch": 1
+        },
+        "T3_ns": 9054982450400,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9054983864800,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8845590353012085,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": 9055913662600,
+        "T5_GREEN_ns": 9057942863300
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 546.071,
+        "T0_to_T1": 546.071,
+        "T0_to_T2": 655.261,
+        "T0_confirm_epoch_to_T2": 655.261,
+        "T0_to_T3": 655.446,
+        "T2_to_T3": 0.185,
+        "T0_to_T4": 656.86,
+        "T2_to_T4": 1.599,
+        "T3_to_T4": 1.414,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 11,
+          "2": 4,
+          "3": 0,
+          "4": 47
+        },
+        "candidate_hints_by_road": {
+          "1": 11,
+          "2": 4,
+          "3": 0,
+          "4": 47
+        },
+        "confirmed_events_by_road": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 203,
+          "2": 181,
+          "3": 157,
+          "4": 216
+        },
+        "traffic_turns_by_road": {
+          "1": 77,
+          "2": 77,
+          "3": 78,
+          "4": 75
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 126,
+          "2": 104,
+          "3": 79,
+          "4": 141
+        },
+        "total_emg_turns": 757,
+        "total_traffic_turns": 307,
+        "emg_to_traffic_ratio": 2.466,
+        "mean_inference_ms": 79.45,
+        "mean_4road_cycle_ms": 317.78,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.3439,
+          "p95": 0.6439,
+          "max": 1.1174
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.3439,
+          "p95": 0.6439,
+          "max": 1.1174
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.425,
+          "p95": 0.7173,
+          "max": 1.1678
+        },
+        "tier2_triggers": 21,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 15,
+        "candidate_burst_turns": 63
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 822.58,
+        "cpu_raw_peak_pct": 942.7,
+        "cpu_norm_avg_pct": 68.55,
+        "cpu_norm_peak_pct": 78.56,
+        "rss_avg_mb": 1090.68,
+        "rss_peak_mb": 1139.77
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.016,
+          3.004,
+          3.005,
+          3.014
+        ],
+        "all_red_durations_s": [
+          2.022,
+          2.029,
+          2.032,
+          2.049
+        ],
+        "min_yellow_s": 3.004,
+        "min_all_red_s": 2.022,
+        "transitions_count": 12
+      },
+      "instrumentation_overhead_ms": 140.449,
+      "subprocess_elapsed_sec": 67.65
+    },
+    {
+      "trial_id": "control_off_02",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.0,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9121953408300,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795621821.0539565
+        },
+        "T0_confirm_epoch_ns": 9121953408300,
+        "T0A_ns": 9122654047600,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6674,
+          "frame": 482,
+          "epoch": 1
+        },
+        "T1_ns": 9122654047600,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6674,
+          "bbox": [
+            4.845097468449519,
+            249.3248291015625,
+            384.8664973332332,
+            340.00615046574524
+          ],
+          "frame": 482,
+          "epoch": 1
+        },
+        "T2_ns": 9123603175500,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8469,
+          "frame": 538,
+          "epoch": 1
+        },
+        "T3_ns": 9123604116500,
+        "T3_meta": {
+          "via": "decision_publish",
+          "track_id": 1
+        },
+        "T4_ns": 9123675629100,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.846908575296402,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9123605644700,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 700.639,
+        "T0_to_T1": 700.639,
+        "T0_to_T2": 1649.767,
+        "T0_confirm_epoch_to_T2": 1649.767,
+        "T0_to_T3": 1650.708,
+        "T2_to_T3": 0.941,
+        "T0_to_T4": 1722.221,
+        "T2_to_T4": 72.454,
+        "T3_to_T4": 71.513,
+        "T0_to_T5_YELLOW": 1652.236
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 9,
+          "2": 1,
+          "3": 0,
+          "4": 18
+        },
+        "candidate_hints_by_road": {
+          "1": 9,
+          "2": 1,
+          "3": 0,
+          "4": 18
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 2
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 146,
+          "2": 128,
+          "3": 129,
+          "4": 128
+        },
+        "traffic_turns_by_road": {
+          "1": 146,
+          "2": 128,
+          "3": 129,
+          "4": 128
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 531,
+        "total_traffic_turns": 531,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 113.44,
+        "mean_4road_cycle_ms": 453.78,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4624,
+          "p95": 0.6373,
+          "max": 0.7156
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4624,
+          "p95": 0.6373,
+          "max": 0.7156
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5756,
+          "p95": 0.7591,
+          "max": 0.8612
+        },
+        "tier2_triggers": 0,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 899.8,
+        "cpu_raw_peak_pct": 992.4,
+        "cpu_norm_avg_pct": 74.98,
+        "cpu_norm_peak_pct": 82.7,
+        "rss_avg_mb": 1091.58,
+        "rss_peak_mb": 1150.83
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.032,
+          3.019,
+          3.019,
+          3.002
+        ],
+        "all_red_durations_s": [
+          2.001,
+          2.016,
+          2.042,
+          2.001
+        ],
+        "min_yellow_s": 3.002,
+        "min_all_red_s": 2.001,
+        "transitions_count": 13
+      },
+      "instrumentation_overhead_ms": 131.406,
+      "subprocess_elapsed_sec": 67.49
+    },
+    {
+      "trial_id": "optimized_on_02",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.003,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9189392922600,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795621888.493463
+        },
+        "T0_confirm_epoch_ns": 9189392922600,
+        "T0A_ns": 9190041099100,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8683,
+          "frame": 478,
+          "epoch": 1
+        },
+        "T1_ns": 9190041099100,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8683,
+          "bbox": [
+            12.08525144136869,
+            198.1615201509916,
+            458.5507278442383,
+            461.10145216721764
+          ],
+          "frame": 478,
+          "epoch": 1
+        },
+        "T2_ns": 9190146534500,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8758,
+          "frame": 485,
+          "epoch": 1
+        },
+        "T3_ns": 9190146991300,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9190149145200,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8757997751235962,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": 9191120266400,
+        "T5_GREEN_ns": 9193162002300
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 648.177,
+        "T0_to_T1": 648.177,
+        "T0_to_T2": 753.612,
+        "T0_confirm_epoch_to_T2": 753.612,
+        "T0_to_T3": 754.069,
+        "T2_to_T3": 0.457,
+        "T0_to_T4": 756.223,
+        "T2_to_T4": 2.611,
+        "T3_to_T4": 2.154,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 12,
+          "2": 2,
+          "3": 0,
+          "4": 32
+        },
+        "candidate_hints_by_road": {
+          "1": 12,
+          "2": 2,
+          "3": 0,
+          "4": 32
+        },
+        "confirmed_events_by_road": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 242,
+          "2": 169,
+          "3": 156,
+          "4": 188
+        },
+        "traffic_turns_by_road": {
+          "1": 74,
+          "2": 77,
+          "3": 78,
+          "4": 77
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 168,
+          "2": 92,
+          "3": 78,
+          "4": 111
+        },
+        "total_emg_turns": 755,
+        "total_traffic_turns": 306,
+        "emg_to_traffic_ratio": 2.467,
+        "mean_inference_ms": 79.95,
+        "mean_4road_cycle_ms": 319.79,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.3283,
+          "p95": 0.5828,
+          "max": 0.9073
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.3283,
+          "p95": 0.5828,
+          "max": 0.9072
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.4086,
+          "p95": 0.6712,
+          "max": 0.9612
+        },
+        "tier2_triggers": 10,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 5,
+        "candidate_burst_turns": 33
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 846.81,
+        "cpu_raw_peak_pct": 961.3,
+        "cpu_norm_avg_pct": 70.57,
+        "cpu_norm_peak_pct": 80.11,
+        "rss_avg_mb": 1091.7,
+        "rss_peak_mb": 1149.23
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.007,
+          3.022,
+          3.017,
+          3.013
+        ],
+        "all_red_durations_s": [
+          2.045,
+          2.042,
+          2.037,
+          2.033
+        ],
+        "min_yellow_s": 3.007,
+        "min_all_red_s": 2.033,
+        "transitions_count": 12
+      },
+      "instrumentation_overhead_ms": 150.707,
+      "subprocess_elapsed_sec": 67.3
+    },
+    {
+      "trial_id": "control_off_03",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.008,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9256843237900,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795621955.9437768
+        },
+        "T0_confirm_epoch_ns": 9256843237900,
+        "T0A_ns": 9257620783600,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8631,
+          "frame": 486,
+          "epoch": 1
+        },
+        "T1_ns": 9257620783600,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8631,
+          "bbox": [
+            7.630828857421875,
+            198.2891094501202,
+            460.66011868990387,
+            453.77397273137024
+          ],
+          "frame": 486,
+          "epoch": 1
+        },
+        "T2_ns": 9258560210600,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8638,
+          "frame": 543,
+          "epoch": 1
+        },
+        "T3_ns": 9258561869100,
+        "T3_meta": {
+          "via": "decision_publish",
+          "track_id": 1
+        },
+        "T4_ns": 9258631282900,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8638232946395874,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9258598306500,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 777.546,
+        "T0_to_T1": 777.546,
+        "T0_to_T2": 1716.973,
+        "T0_confirm_epoch_to_T2": 1716.973,
+        "T0_to_T3": 1718.631,
+        "T2_to_T3": 1.659,
+        "T0_to_T4": 1788.045,
+        "T2_to_T4": 71.072,
+        "T3_to_T4": 69.414,
+        "T0_to_T5_YELLOW": 1755.069
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 7,
+          "2": 3,
+          "3": 0,
+          "4": 14
+        },
+        "candidate_hints_by_road": {
+          "1": 7,
+          "2": 3,
+          "3": 0,
+          "4": 14
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 133,
+          "2": 122,
+          "3": 123,
+          "4": 122
+        },
+        "traffic_turns_by_road": {
+          "1": 133,
+          "2": 122,
+          "3": 123,
+          "4": 122
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 500,
+        "total_traffic_turns": 500,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 120.6,
+        "mean_4road_cycle_ms": 482.39,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4933,
+          "p95": 0.6609,
+          "max": 0.9126
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4933,
+          "p95": 0.661,
+          "max": 0.9127
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.6133,
+          "p95": 0.8185,
+          "max": 1.045
+        },
+        "tier2_triggers": 3,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 893.39,
+        "cpu_raw_peak_pct": 995.7,
+        "cpu_norm_avg_pct": 74.45,
+        "cpu_norm_peak_pct": 82.98,
+        "rss_avg_mb": 1090.35,
+        "rss_peak_mb": 1149.91
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.026,
+          3.049,
+          3.023,
+          3.02
+        ],
+        "all_red_durations_s": [
+          2.05,
+          2.005,
+          2.044,
+          2.026
+        ],
+        "min_yellow_s": 3.02,
+        "min_all_red_s": 2.005,
+        "transitions_count": 12
+      },
+      "instrumentation_overhead_ms": 122.208,
+      "subprocess_elapsed_sec": 67.49
+    },
+    {
+      "trial_id": "optimized_on_03",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.0,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9324238826500,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622023.339375
+        },
+        "T0_confirm_epoch_ns": 9324238826500,
+        "T0A_ns": 9324923645200,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8772,
+          "frame": 481,
+          "epoch": 1
+        },
+        "T1_ns": 9324923645200,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8772,
+          "bbox": [
+            3.2635098970853367,
+            235.9816378079928,
+            420.29854642427887,
+            373.35912146935095
+          ],
+          "frame": 481,
+          "epoch": 1
+        },
+        "T2_ns": 9325063868700,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.86,
+          "frame": 489,
+          "epoch": 1
+        },
+        "T3_ns": 9325064446700,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9325066498400,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8599870592355727,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9325096075600,
+        "T5_ALL_RED_ns": 9328123285600,
+        "T5_GREEN_ns": 9330135704900
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 684.819,
+        "T0_to_T1": 684.819,
+        "T0_to_T2": 825.042,
+        "T0_confirm_epoch_to_T2": 825.042,
+        "T0_to_T3": 825.62,
+        "T2_to_T3": 0.578,
+        "T0_to_T4": 827.672,
+        "T2_to_T4": 2.63,
+        "T3_to_T4": 2.052,
+        "T0_to_T5_YELLOW": 857.249
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 10,
+          "2": 2,
+          "3": 0,
+          "4": 41
+        },
+        "candidate_hints_by_road": {
+          "1": 10,
+          "2": 2,
+          "3": 0,
+          "4": 41
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 7
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 7
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 223,
+          "2": 158,
+          "3": 147,
+          "4": 215
+        },
+        "traffic_turns_by_road": {
+          "1": 70,
+          "2": 73,
+          "3": 73,
+          "4": 68
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 153,
+          "2": 85,
+          "3": 74,
+          "4": 147
+        },
+        "total_emg_turns": 743,
+        "total_traffic_turns": 284,
+        "emg_to_traffic_ratio": 2.616,
+        "mean_inference_ms": 80.92,
+        "mean_4road_cycle_ms": 323.69,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.3523,
+          "p95": 0.7029,
+          "max": 0.995
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.3523,
+          "p95": 0.7029,
+          "max": 0.995
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.435,
+          "p95": 0.8019,
+          "max": 1.0553
+        },
+        "tier2_triggers": 28,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 15,
+        "candidate_burst_turns": 55
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 830.62,
+        "cpu_raw_peak_pct": 941.6,
+        "cpu_norm_avg_pct": 69.22,
+        "cpu_norm_peak_pct": 78.47,
+        "rss_avg_mb": 1086.61,
+        "rss_peak_mb": 1151.57
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.015,
+          3.027,
+          3.035,
+          3.012,
+          3.002
+        ],
+        "all_red_durations_s": [
+          2.045,
+          2.012,
+          2.006,
+          2.047,
+          2.007
+        ],
+        "min_yellow_s": 3.002,
+        "min_all_red_s": 2.006,
+        "transitions_count": 16
+      },
+      "instrumentation_overhead_ms": 143.444,
+      "subprocess_elapsed_sec": 67.29
+    },
+    {
+      "trial_id": "control_off_04",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 9391428770600,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622090.529312
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 9392702847500,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8846,
+          "frame": 516,
+          "epoch": 1
+        },
+        "T1_ns": 9392702847500,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8846,
+          "bbox": [
+            11.124037522536058,
+            55.06932889498197,
+            464.96126615084137,
+            807.2393047626202
+          ],
+          "frame": 516,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1274.077,
+        "T0_to_T1": 1274.077,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 8,
+          "2": 2,
+          "3": 0,
+          "4": 13
+        },
+        "candidate_hints_by_road": {
+          "1": 8,
+          "2": 2,
+          "3": 0,
+          "4": 13
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 120,
+          "2": 98,
+          "3": 98,
+          "4": 97
+        },
+        "traffic_turns_by_road": {
+          "1": 120,
+          "2": 98,
+          "3": 98,
+          "4": 97
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 413,
+        "total_traffic_turns": 413,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 145.9,
+        "mean_4road_cycle_ms": 583.58,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.5909,
+          "p95": 0.835,
+          "max": 1.2478
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.5909,
+          "p95": 0.835,
+          "max": 1.2478
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.7364,
+          "p95": 1.0669,
+          "max": 1.3804
+        },
+        "tier2_triggers": 23,
+        "tier0_triggers": 1,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 969.4,
+        "cpu_raw_peak_pct": 1064.3,
+        "cpu_norm_avg_pct": 80.78,
+        "cpu_norm_peak_pct": 88.69,
+        "rss_avg_mb": 1091.65,
+        "rss_peak_mb": 1149.6
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.04,
+          3.047,
+          3.04
+        ],
+        "all_red_durations_s": [
+          2.043,
+          2.021,
+          2.03
+        ],
+        "min_yellow_s": 3.04,
+        "min_all_red_s": 2.021,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 113.259,
+      "subprocess_elapsed_sec": 67.69
+    },
+    {
+      "trial_id": "optimized_on_04",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9459634594600,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622158.7351363
+        },
+        "T0_confirm_epoch_ns": 9459634594600,
+        "T0A_ns": 9460637156400,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "frame": 500,
+          "epoch": 1
+        },
+        "T1_ns": 9460637156400,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "bbox": [
+            9.036656306340145,
+            119.49412888746996,
+            469.95816509540265,
+            706.9360515887921
+          ],
+          "frame": 500,
+          "epoch": 1
+        },
+        "T2_ns": 9460912764900,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.793,
+          "frame": 516,
+          "epoch": 1
+        },
+        "T3_ns": 9460914509400,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9460919202100,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.7929540377855301,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9460917257700,
+        "T5_ALL_RED_ns": 9463917390200,
+        "T5_GREEN_ns": 9465953190100
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1002.562,
+        "T0_to_T1": 1002.562,
+        "T0_to_T2": 1278.17,
+        "T0_confirm_epoch_to_T2": 1278.17,
+        "T0_to_T3": 1279.915,
+        "T2_to_T3": 1.744,
+        "T0_to_T4": 1284.608,
+        "T2_to_T4": 6.437,
+        "T3_to_T4": 4.693,
+        "T0_to_T5_YELLOW": 1282.663
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 6,
+          "2": 2,
+          "3": 0,
+          "4": 27
+        },
+        "candidate_hints_by_road": {
+          "1": 6,
+          "2": 2,
+          "3": 0,
+          "4": 27
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 165,
+          "2": 132,
+          "3": 112,
+          "4": 151
+        },
+        "traffic_turns_by_road": {
+          "1": 53,
+          "2": 56,
+          "3": 56,
+          "4": 52
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 112,
+          "2": 76,
+          "3": 56,
+          "4": 99
+        },
+        "total_emg_turns": 560,
+        "total_traffic_turns": 217,
+        "emg_to_traffic_ratio": 2.581,
+        "mean_inference_ms": 107.86,
+        "mean_4road_cycle_ms": 431.44,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4544,
+          "p95": 0.8705,
+          "max": 1.2502
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4544,
+          "p95": 0.8705,
+          "max": 1.2503
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5637,
+          "p95": 0.977,
+          "max": 1.3486
+        },
+        "tier2_triggers": 65,
+        "tier0_triggers": 2,
+        "candidate_burst_activations": 9,
+        "candidate_burst_turns": 34
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 902.77,
+        "cpu_raw_peak_pct": 1054.3,
+        "cpu_norm_avg_pct": 75.23,
+        "cpu_norm_peak_pct": 87.86,
+        "rss_avg_mb": 1091.65,
+        "rss_peak_mb": 1150.41
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.042,
+          3.0,
+          3.035,
+          3.049
+        ],
+        "all_red_durations_s": [
+          2.024,
+          2.035,
+          2.024,
+          2.034
+        ],
+        "min_yellow_s": 3.0,
+        "min_all_red_s": 2.024,
+        "transitions_count": 13
+      },
+      "instrumentation_overhead_ms": 134.113,
+      "subprocess_elapsed_sec": 67.82
+    },
+    {
+      "trial_id": "control_off_05",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.004,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9526949801700,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622226.0503483
+        },
+        "T0_confirm_epoch_ns": 9526949801700,
+        "T0A_ns": 9527690228400,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6936,
+          "frame": 484,
+          "epoch": 1
+        },
+        "T1_ns": 9527690228400,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6936,
+          "bbox": [
+            4.942516620342548,
+            209.64324188232422,
+            428.2608032226563,
+            427.1514640221229
+          ],
+          "frame": 484,
+          "epoch": 1
+        },
+        "T2_ns": 9528608772700,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8456,
+          "frame": 539,
+          "epoch": 1
+        },
+        "T3_ns": 9528609670400,
+        "T3_meta": {
+          "via": "decision_publish",
+          "track_id": 1
+        },
+        "T4_ns": 9528627978500,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8456380367279053,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": 9528892468400,
+        "T5_GREEN_ns": 9530922215500
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 740.427,
+        "T0_to_T1": 740.427,
+        "T0_to_T2": 1658.971,
+        "T0_confirm_epoch_to_T2": 1658.971,
+        "T0_to_T3": 1659.869,
+        "T2_to_T3": 0.898,
+        "T0_to_T4": 1678.177,
+        "T2_to_T4": 19.206,
+        "T3_to_T4": 18.308,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 10,
+          "2": 0,
+          "3": 0,
+          "4": 17
+        },
+        "candidate_hints_by_road": {
+          "1": 10,
+          "2": 0,
+          "3": 0,
+          "4": 17
+        },
+        "confirmed_events_by_road": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 154,
+          "2": 133,
+          "3": 133,
+          "4": 133
+        },
+        "traffic_turns_by_road": {
+          "1": 154,
+          "2": 133,
+          "3": 133,
+          "4": 133
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 553,
+        "total_traffic_turns": 553,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 108.91,
+        "mean_4road_cycle_ms": 435.63,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4431,
+          "p95": 0.5845,
+          "max": 0.7607
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4431,
+          "p95": 0.5845,
+          "max": 0.7607
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5518,
+          "p95": 0.6951,
+          "max": 0.8768
+        },
+        "tier2_triggers": 0,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 934.89,
+        "cpu_raw_peak_pct": 995.9,
+        "cpu_norm_avg_pct": 77.91,
+        "cpu_norm_peak_pct": 82.99,
+        "rss_avg_mb": 1090.79,
+        "rss_peak_mb": 1147.26
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.025,
+          3.045,
+          3.038,
+          3.007
+        ],
+        "all_red_durations_s": [
+          2.044,
+          2.03,
+          2.043,
+          2.041
+        ],
+        "min_yellow_s": 3.007,
+        "min_all_red_s": 2.03,
+        "transitions_count": 12
+      },
+      "instrumentation_overhead_ms": 130.438,
+      "subprocess_elapsed_sec": 67.45
+    },
+    {
+      "trial_id": "optimized_on_05",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9594175436200,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622293.2759748
+        },
+        "T0_confirm_epoch_ns": 9594175436200,
+        "T0A_ns": 9594898179500,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8854,
+          "frame": 483,
+          "epoch": 1
+        },
+        "T1_ns": 9594898179500,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8854,
+          "bbox": [
+            7.24286358173077,
+            129.08145376352164,
+            470.07219050480774,
+            662.4763465294471
+          ],
+          "frame": 483,
+          "epoch": 1
+        },
+        "T2_ns": 9595221381300,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.7991,
+          "frame": 502,
+          "epoch": 1
+        },
+        "T3_ns": 9595221675700,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9595226866300,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.7990643526613711,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9635419071500,
+        "T5_ALL_RED_ns": 9589819701100,
+        "T5_GREEN_ns": 9591843229500
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 722.743,
+        "T0_to_T1": 722.743,
+        "T0_to_T2": 1045.945,
+        "T0_confirm_epoch_to_T2": 1045.945,
+        "T0_to_T3": 1046.239,
+        "T2_to_T3": 0.294,
+        "T0_to_T4": 1051.43,
+        "T2_to_T4": 5.485,
+        "T3_to_T4": 5.191,
+        "T0_to_T5_YELLOW": 41243.635
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 11,
+          "2": 3,
+          "3": 0,
+          "4": 31
+        },
+        "candidate_hints_by_road": {
+          "1": 11,
+          "2": 3,
+          "3": 0,
+          "4": 31
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 226,
+          "2": 162,
+          "3": 133,
+          "4": 180
+        },
+        "traffic_turns_by_road": {
+          "1": 62,
+          "2": 63,
+          "3": 66,
+          "4": 65
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 164,
+          "2": 99,
+          "3": 67,
+          "4": 115
+        },
+        "total_emg_turns": 701,
+        "total_traffic_turns": 256,
+        "emg_to_traffic_ratio": 2.738,
+        "mean_inference_ms": 86.15,
+        "mean_4road_cycle_ms": 344.61,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.3567,
+          "p95": 0.7721,
+          "max": 1.2599
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.3567,
+          "p95": 0.7722,
+          "max": 1.2599
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.4425,
+          "p95": 0.8432,
+          "max": 1.4132
+        },
+        "tier2_triggers": 52,
+        "tier0_triggers": 6,
+        "candidate_burst_activations": 13,
+        "candidate_burst_turns": 46
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 878.04,
+        "cpu_raw_peak_pct": 1065.1,
+        "cpu_norm_avg_pct": 73.17,
+        "cpu_norm_peak_pct": 88.76,
+        "rss_avg_mb": 1086.63,
+        "rss_peak_mb": 1142.7
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.043,
+          3.039,
+          3.05,
+          3.01
+        ],
+        "all_red_durations_s": [
+          2.023,
+          2.023,
+          2.047,
+          2.029
+        ],
+        "min_yellow_s": 3.01,
+        "min_all_red_s": 2.023,
+        "transitions_count": 13
+      },
+      "instrumentation_overhead_ms": 141.61,
+      "subprocess_elapsed_sec": 67.47
+    },
+    {
+      "trial_id": "control_off_06",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.0,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 9663792031700,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622362.8925772
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 9665105032000,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "frame": 518,
+          "epoch": 1
+        },
+        "T1_ns": 9665105032000,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "bbox": [
+            9.036656306340145,
+            119.49412888746996,
+            469.95816509540265,
+            706.9360515887921
+          ],
+          "frame": 518,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1313.0,
+        "T0_to_T1": 1313.0,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 7,
+          "2": 1,
+          "3": 0,
+          "4": 11
+        },
+        "candidate_hints_by_road": {
+          "1": 7,
+          "2": 1,
+          "3": 0,
+          "4": 11
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 104,
+          "2": 97,
+          "3": 98,
+          "4": 97
+        },
+        "traffic_turns_by_road": {
+          "1": 104,
+          "2": 97,
+          "3": 98,
+          "4": 97
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 396,
+        "total_traffic_turns": 396,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 152.19,
+        "mean_4road_cycle_ms": 608.76,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.6226,
+          "p95": 0.7436,
+          "max": 0.8164
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.6226,
+          "p95": 0.7436,
+          "max": 0.8164
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.7744,
+          "p95": 0.901,
+          "max": 1.0025
+        },
+        "tier2_triggers": 2,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 1008.1,
+        "cpu_raw_peak_pct": 1078.7,
+        "cpu_norm_avg_pct": 84.01,
+        "cpu_norm_peak_pct": 89.89,
+        "rss_avg_mb": 1091.47,
+        "rss_peak_mb": 1146.0
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.039,
+          3.044,
+          3.002
+        ],
+        "all_red_durations_s": [
+          2.007,
+          2.046,
+          2.002
+        ],
+        "min_yellow_s": 3.002,
+        "min_all_red_s": 2.002,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 111.263,
+      "subprocess_elapsed_sec": 69.35
+    },
+    {
+      "trial_id": "optimized_on_06",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.0,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9733453892600,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622432.55444
+        },
+        "T0_confirm_epoch_ns": 9733453892600,
+        "T0A_ns": 9734506467900,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.885,
+          "frame": 503,
+          "epoch": 1
+        },
+        "T1_ns": 9734506467900,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.885,
+          "bbox": [
+            13.995398888221155,
+            62.386540339543274,
+            463.8471257136419,
+            799.4640268179087
+          ],
+          "frame": 503,
+          "epoch": 1
+        },
+        "T2_ns": 9734878889400,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8477,
+          "frame": 525,
+          "epoch": 1
+        },
+        "T3_ns": 9734879161400,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9734881633900,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8477340936660767,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9734885556200,
+        "T5_ALL_RED_ns": 9747993060900,
+        "T5_GREEN_ns": 9750018788500
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1052.575,
+        "T0_to_T1": 1052.575,
+        "T0_to_T2": 1424.997,
+        "T0_confirm_epoch_to_T2": 1424.997,
+        "T0_to_T3": 1425.269,
+        "T2_to_T3": 0.272,
+        "T0_to_T4": 1427.741,
+        "T2_to_T4": 2.744,
+        "T3_to_T4": 2.473,
+        "T0_to_T5_YELLOW": 1431.664
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 33
+        },
+        "candidate_hints_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 33
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 174,
+          "2": 131,
+          "3": 120,
+          "4": 170
+        },
+        "traffic_turns_by_road": {
+          "1": 57,
+          "2": 60,
+          "3": 60,
+          "4": 56
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 117,
+          "2": 71,
+          "3": 60,
+          "4": 114
+        },
+        "total_emg_turns": 595,
+        "total_traffic_turns": 233,
+        "emg_to_traffic_ratio": 2.554,
+        "mean_inference_ms": 101.64,
+        "mean_4road_cycle_ms": 406.57,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4371,
+          "p95": 0.836,
+          "max": 1.136
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4371,
+          "p95": 0.836,
+          "max": 1.1359
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5409,
+          "p95": 0.9776,
+          "max": 1.2111
+        },
+        "tier2_triggers": 69,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 14,
+        "candidate_burst_turns": 48
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 924.33,
+        "cpu_raw_peak_pct": 1054.9,
+        "cpu_norm_avg_pct": 77.03,
+        "cpu_norm_peak_pct": 87.91,
+        "rss_avg_mb": 1090.31,
+        "rss_peak_mb": 1151.14
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.017,
+          3.001,
+          3.01,
+          3.038,
+          3.048
+        ],
+        "all_red_durations_s": [
+          2.034,
+          2.031,
+          2.025,
+          2.036,
+          2.027
+        ],
+        "min_yellow_s": 3.001,
+        "min_all_red_s": 2.025,
+        "transitions_count": 16
+      },
+      "instrumentation_overhead_ms": 134.91,
+      "subprocess_elapsed_sec": 69.7
+    },
+    {
+      "trial_id": "control_off_07",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 9802835546900,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622501.936091
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 9803956751900,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8683,
+          "frame": 507,
+          "epoch": 1
+        },
+        "T1_ns": 9803956751900,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8683,
+          "bbox": [
+            12.08525144136869,
+            198.1615201509916,
+            458.5507278442383,
+            461.10145216721764
+          ],
+          "frame": 507,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1121.205,
+        "T0_to_T1": 1121.205,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 7,
+          "2": 0,
+          "3": 0,
+          "4": 11
+        },
+        "candidate_hints_by_road": {
+          "1": 7,
+          "2": 0,
+          "3": 0,
+          "4": 11
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 100,
+          "2": 95,
+          "3": 96,
+          "4": 96
+        },
+        "traffic_turns_by_road": {
+          "1": 100,
+          "2": 95,
+          "3": 96,
+          "4": 96
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 387,
+        "total_traffic_turns": 387,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 155.91,
+        "mean_4road_cycle_ms": 623.63,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.6398,
+          "p95": 0.7794,
+          "max": 0.9278
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.6398,
+          "p95": 0.7794,
+          "max": 0.9278
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.7956,
+          "p95": 0.9625,
+          "max": 1.1878
+        },
+        "tier2_triggers": 10,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 989.05,
+        "cpu_raw_peak_pct": 1085.9,
+        "cpu_norm_avg_pct": 82.42,
+        "cpu_norm_peak_pct": 90.49,
+        "rss_avg_mb": 1090.64,
+        "rss_peak_mb": 1148.86
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.005,
+          3.001,
+          3.05
+        ],
+        "all_red_durations_s": [
+          2.023,
+          2.021,
+          2.007
+        ],
+        "min_yellow_s": 3.001,
+        "min_all_red_s": 2.007,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 108.445,
+      "subprocess_elapsed_sec": 69.7
+    },
+    {
+      "trial_id": "optimized_on_07",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 9872524344500,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622571.6248882
+        },
+        "T0_confirm_epoch_ns": 9872524344500,
+        "T0A_ns": 9873114492800,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8102,
+          "frame": 475,
+          "epoch": 1
+        },
+        "T1_ns": 9873114492800,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8102,
+          "bbox": [
+            3.5827683668870196,
+            246.552978515625,
+            419.1045438326322,
+            355.6144479604868
+          ],
+          "frame": 475,
+          "epoch": 1
+        },
+        "T2_ns": 9873249627200,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.9017,
+          "frame": 483,
+          "epoch": 1
+        },
+        "T3_ns": 9873249919500,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 9873252808000,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.901745617389679,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9894226841300,
+        "T5_ALL_RED_ns": 9868112389600,
+        "T5_GREEN_ns": 9870148579900
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 590.148,
+        "T0_to_T1": 590.148,
+        "T0_to_T2": 725.283,
+        "T0_confirm_epoch_to_T2": 725.283,
+        "T0_to_T3": 725.575,
+        "T2_to_T3": 0.292,
+        "T0_to_T4": 728.463,
+        "T2_to_T4": 3.181,
+        "T3_to_T4": 2.889,
+        "T0_to_T5_YELLOW": 21702.497
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 34
+        },
+        "candidate_hints_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 34
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 182,
+          "2": 132,
+          "3": 122,
+          "4": 177
+        },
+        "traffic_turns_by_road": {
+          "1": 57,
+          "2": 60,
+          "3": 61,
+          "4": 60
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 125,
+          "2": 72,
+          "3": 61,
+          "4": 117
+        },
+        "total_emg_turns": 613,
+        "total_traffic_turns": 238,
+        "emg_to_traffic_ratio": 2.576,
+        "mean_inference_ms": 98.53,
+        "mean_4road_cycle_ms": 394.13,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4261,
+          "p95": 0.8063,
+          "max": 1.2542
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4261,
+          "p95": 0.8063,
+          "max": 1.2542
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5261,
+          "p95": 0.9155,
+          "max": 1.3886
+        },
+        "tier2_triggers": 62,
+        "tier0_triggers": 3,
+        "candidate_burst_activations": 13,
+        "candidate_burst_turns": 44
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 916.23,
+        "cpu_raw_peak_pct": 1057.7,
+        "cpu_norm_avg_pct": 76.35,
+        "cpu_norm_peak_pct": 88.14,
+        "rss_avg_mb": 1089.46,
+        "rss_peak_mb": 1143.5
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.013,
+          3.04,
+          3.026,
+          3.04,
+          3.04
+        ],
+        "all_red_durations_s": [
+          2.036,
+          2.024,
+          2.044,
+          2.035,
+          2.025
+        ],
+        "min_yellow_s": 3.013,
+        "min_all_red_s": 2.024,
+        "transitions_count": 16
+      },
+      "instrumentation_overhead_ms": 130.495,
+      "subprocess_elapsed_sec": 69.42
+    },
+    {
+      "trial_id": "control_off_08",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": false,
+      "confirm_epoch": 6,
+      "milestones": {
+        "T0_ns": 9942006763300,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622641.1073062
+        },
+        "T0_confirm_epoch_ns": 9992528549100,
+        "T0A_ns": 9943523519800,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6683,
+          "frame": 530,
+          "epoch": 1
+        },
+        "T1_ns": 9943523519800,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6683,
+          "bbox": [
+            16.38739717923678,
+            0.0,
+            458.6499375563402,
+            137.93555215688852
+          ],
+          "frame": 530,
+          "epoch": 1
+        },
+        "T2_ns": 9994653558900,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 10,
+          "event_id": 10,
+          "confidence": 0.8467,
+          "frame": 567,
+          "epoch": 6
+        },
+        "T3_ns": 9994654442600,
+        "T3_meta": {
+          "via": "decision_publish",
+          "track_id": 10
+        },
+        "T4_ns": 9994669779200,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8467254042625427,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 9994656243300,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1516.756,
+        "T0_to_T1": 1516.756,
+        "T0_to_T2": 52646.796,
+        "T0_confirm_epoch_to_T2": 2125.01,
+        "T0_to_T3": 52647.679,
+        "T2_to_T3": 0.884,
+        "T0_to_T4": 52663.016,
+        "T2_to_T4": 16.22,
+        "T3_to_T4": 15.337,
+        "T0_to_T5_YELLOW": 52649.48
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 7,
+          "2": 0,
+          "3": 0,
+          "4": 14
+        },
+        "candidate_hints_by_road": {
+          "1": 7,
+          "2": 0,
+          "3": 0,
+          "4": 14
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 1
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 108,
+          "2": 98,
+          "3": 98,
+          "4": 97
+        },
+        "traffic_turns_by_road": {
+          "1": 108,
+          "2": 98,
+          "3": 98,
+          "4": 97
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 401,
+        "total_traffic_turns": 401,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 150.08,
+        "mean_4road_cycle_ms": 600.33,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.6117,
+          "p95": 0.7551,
+          "max": 0.9637
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.6117,
+          "p95": 0.7551,
+          "max": 0.9637
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.7614,
+          "p95": 0.9061,
+          "max": 1.1193
+        },
+        "tier2_triggers": 4,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 1001.61,
+        "cpu_raw_peak_pct": 1098.6,
+        "cpu_norm_avg_pct": 83.47,
+        "cpu_norm_peak_pct": 91.55,
+        "rss_avg_mb": 1090.54,
+        "rss_peak_mb": 1137.87
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.042,
+          3.014,
+          3.046
+        ],
+        "all_red_durations_s": [
+          2.002,
+          2.047,
+          2.047
+        ],
+        "min_yellow_s": 3.014,
+        "min_all_red_s": 2.002,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 112.831,
+      "subprocess_elapsed_sec": 69.75
+    },
+    {
+      "trial_id": "optimized_on_08",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 10011844942900,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622710.9454815
+        },
+        "T0_confirm_epoch_ns": 10011844942900,
+        "T0A_ns": 10012819122600,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "frame": 498,
+          "epoch": 1
+        },
+        "T1_ns": 10012819122600,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8786,
+          "bbox": [
+            9.036656306340145,
+            119.49412888746996,
+            469.95816509540265,
+            706.9360515887921
+          ],
+          "frame": 498,
+          "epoch": 1
+        },
+        "T2_ns": 10013459599500,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.8467,
+          "frame": 536,
+          "epoch": 1
+        },
+        "T3_ns": 10013459845300,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 10013464179500,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8467254042625427,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 10013465014200,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 974.18,
+        "T0_to_T1": 974.18,
+        "T0_to_T2": 1614.657,
+        "T0_confirm_epoch_to_T2": 1614.657,
+        "T0_to_T3": 1614.902,
+        "T2_to_T3": 0.246,
+        "T0_to_T4": 1619.237,
+        "T2_to_T4": 4.58,
+        "T3_to_T4": 4.334,
+        "T0_to_T5_YELLOW": 1620.071
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 5,
+          "2": 2,
+          "3": 0,
+          "4": 29
+        },
+        "candidate_hints_by_road": {
+          "1": 5,
+          "2": 2,
+          "3": 0,
+          "4": 29
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 172,
+          "2": 131,
+          "3": 121,
+          "4": 166
+        },
+        "traffic_turns_by_road": {
+          "1": 59,
+          "2": 59,
+          "3": 60,
+          "4": 59
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 113,
+          "2": 72,
+          "3": 61,
+          "4": 107
+        },
+        "total_emg_turns": 590,
+        "total_traffic_turns": 237,
+        "emg_to_traffic_ratio": 2.489,
+        "mean_inference_ms": 102.59,
+        "mean_4road_cycle_ms": 410.36,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4381,
+          "p95": 0.8208,
+          "max": 1.2071
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4381,
+          "p95": 0.8208,
+          "max": 1.2071
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5424,
+          "p95": 0.9417,
+          "max": 1.3848
+        },
+        "tier2_triggers": 62,
+        "tier0_triggers": 1,
+        "candidate_burst_activations": 9,
+        "candidate_burst_turns": 31
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 911.79,
+        "cpu_raw_peak_pct": 1065.7,
+        "cpu_norm_avg_pct": 75.98,
+        "cpu_norm_peak_pct": 88.81,
+        "rss_avg_mb": 1088.13,
+        "rss_peak_mb": 1142.9
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.048,
+          3.01,
+          3.043,
+          3.001,
+          3.05,
+          3.007
+        ],
+        "all_red_durations_s": [
+          2.038,
+          2.024,
+          2.025,
+          2.004,
+          2.052,
+          2.008
+        ],
+        "min_yellow_s": 3.001,
+        "min_all_red_s": 2.004,
+        "transitions_count": 19
+      },
+      "instrumentation_overhead_ms": 126.411,
+      "subprocess_elapsed_sec": 69.41
+    },
+    {
+      "trial_id": "control_off_09",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.005,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 10082085383300,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622781.185936
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 10083547868900,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8985,
+          "frame": 527,
+          "epoch": 1
+        },
+        "T1_ns": 10083547868900,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8985,
+          "bbox": [
+            12.221017103928787,
+            35.738250732421875,
+            466.7945304283729,
+            827.0667959359977
+          ],
+          "frame": 527,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1462.486,
+        "T0_to_T1": 1462.486,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 4,
+          "2": 2,
+          "3": 0,
+          "4": 11
+        },
+        "candidate_hints_by_road": {
+          "1": 4,
+          "2": 2,
+          "3": 0,
+          "4": 11
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 93,
+          "2": 93,
+          "3": 93,
+          "4": 93
+        },
+        "traffic_turns_by_road": {
+          "1": 93,
+          "2": 93,
+          "3": 93,
+          "4": 93
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 372,
+        "total_traffic_turns": 372,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 162.37,
+        "mean_4road_cycle_ms": 649.46,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.6681,
+          "p95": 0.7819,
+          "max": 0.8759
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.6681,
+          "p95": 0.7819,
+          "max": 0.8759
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.8298,
+          "p95": 0.9616,
+          "max": 1.07
+        },
+        "tier2_triggers": 6,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 984.1,
+        "cpu_raw_peak_pct": 1081.8,
+        "cpu_norm_avg_pct": 82.01,
+        "cpu_norm_peak_pct": 90.15,
+        "rss_avg_mb": 1090.58,
+        "rss_peak_mb": 1145.34
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.044,
+          3.013,
+          3.015
+        ],
+        "all_red_durations_s": [
+          2.043,
+          2.048,
+          2.034
+        ],
+        "min_yellow_s": 3.013,
+        "min_all_red_s": 2.034,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 112.29,
+      "subprocess_elapsed_sec": 70.27
+    },
+    {
+      "trial_id": "optimized_on_09",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.001,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 10151975056500,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622851.0755985
+        },
+        "T0_confirm_epoch_ns": 10151975056500,
+        "T0A_ns": 10152854042400,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8102,
+          "frame": 492,
+          "epoch": 1
+        },
+        "T1_ns": 10152854042400,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8102,
+          "bbox": [
+            3.5827683668870196,
+            246.552978515625,
+            419.1045438326322,
+            355.6144479604868
+          ],
+          "frame": 492,
+          "epoch": 1
+        },
+        "T2_ns": 10153493390100,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.888,
+          "frame": 531,
+          "epoch": 1
+        },
+        "T3_ns": 10153494037300,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 10153497475000,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.8879958391189575,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 10153495956600,
+        "T5_ALL_RED_ns": 10166742084800,
+        "T5_GREEN_ns": 10168770015200
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 878.986,
+        "T0_to_T1": 878.986,
+        "T0_to_T2": 1518.334,
+        "T0_confirm_epoch_to_T2": 1518.334,
+        "T0_to_T3": 1518.981,
+        "T2_to_T3": 0.647,
+        "T0_to_T4": 1522.418,
+        "T2_to_T4": 4.085,
+        "T3_to_T4": 3.438,
+        "T0_to_T5_YELLOW": 1520.9
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 9,
+          "2": 1,
+          "3": 0,
+          "4": 28
+        },
+        "candidate_hints_by_road": {
+          "1": 9,
+          "2": 1,
+          "3": 0,
+          "4": 28
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 190,
+          "2": 118,
+          "3": 107,
+          "4": 159
+        },
+        "traffic_turns_by_road": {
+          "1": 50,
+          "2": 54,
+          "3": 53,
+          "4": 49
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 140,
+          "2": 64,
+          "3": 54,
+          "4": 110
+        },
+        "total_emg_turns": 574,
+        "total_traffic_turns": 206,
+        "emg_to_traffic_ratio": 2.786,
+        "mean_inference_ms": 105.6,
+        "mean_4road_cycle_ms": 422.38,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4483,
+          "p95": 0.9644,
+          "max": 1.2008
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4483,
+          "p95": 0.9643,
+          "max": 1.2008
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5557,
+          "p95": 1.0632,
+          "max": 1.2802
+        },
+        "tier2_triggers": 97,
+        "tier0_triggers": 1,
+        "candidate_burst_activations": 15,
+        "candidate_burst_turns": 50
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 904.35,
+        "cpu_raw_peak_pct": 1066.9,
+        "cpu_norm_avg_pct": 75.36,
+        "cpu_norm_peak_pct": 88.91,
+        "rss_avg_mb": 1089.34,
+        "rss_peak_mb": 1132.29
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.006,
+          3.024,
+          3.041,
+          3.019,
+          3.001
+        ],
+        "all_red_durations_s": [
+          2.029,
+          2.032,
+          2.028,
+          2.036,
+          2.042
+        ],
+        "min_yellow_s": 3.001,
+        "min_all_red_s": 2.028,
+        "transitions_count": 16
+      },
+      "instrumentation_overhead_ms": 131.456,
+      "subprocess_elapsed_sec": 69.86
+    },
+    {
+      "trial_id": "control_off_10",
+      "config": "control_off",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "false",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "false"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.002,
+      "status": "TIMEOUT_NO_CONFIRMATION",
+      "loop1_confirmed": false,
+      "confirm_epoch": null,
+      "milestones": {
+        "T0_ns": 10221477500100,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622920.5780408
+        },
+        "T0_confirm_epoch_ns": null,
+        "T0A_ns": 10223051180900,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.7927,
+          "frame": 534,
+          "epoch": 1
+        },
+        "T1_ns": 10223051180900,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.7927,
+          "bbox": [
+            4.637455866887019,
+            0.0,
+            471.4026559682993,
+            864.0
+          ],
+          "frame": 534,
+          "epoch": 1
+        },
+        "T2_ns": null,
+        "T2_meta": null,
+        "T3_ns": null,
+        "T3_meta": null,
+        "T4_ns": null,
+        "T4_meta": null,
+        "T5_YELLOW_ns": null,
+        "T5_ALL_RED_ns": null,
+        "T5_GREEN_ns": null
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 1573.681,
+        "T0_to_T1": 1573.681,
+        "T0_to_T2": null,
+        "T0_confirm_epoch_to_T2": null,
+        "T0_to_T3": null,
+        "T2_to_T3": null,
+        "T0_to_T4": null,
+        "T2_to_T4": null,
+        "T3_to_T4": null,
+        "T0_to_T5_YELLOW": null
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 5,
+          "2": 2,
+          "3": 0,
+          "4": 13
+        },
+        "candidate_hints_by_road": {
+          "1": 5,
+          "2": 2,
+          "3": 0,
+          "4": 13
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 103,
+          "2": 99,
+          "3": 98,
+          "4": 98
+        },
+        "traffic_turns_by_road": {
+          "1": 103,
+          "2": 99,
+          "3": 98,
+          "4": 98
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0
+        },
+        "total_emg_turns": 398,
+        "total_traffic_turns": 398,
+        "emg_to_traffic_ratio": 1.0,
+        "mean_inference_ms": 151.4,
+        "mean_4road_cycle_ms": 605.59,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.6205,
+          "p95": 0.7517,
+          "max": 0.8219
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.6205,
+          "p95": 0.7517,
+          "max": 0.8219
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.7715,
+          "p95": 0.9248,
+          "max": 0.9967
+        },
+        "tier2_triggers": 6,
+        "tier0_triggers": 0,
+        "candidate_burst_activations": 0,
+        "candidate_burst_turns": 0
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 1006.91,
+        "cpu_raw_peak_pct": 1079.1,
+        "cpu_norm_avg_pct": 83.91,
+        "cpu_norm_peak_pct": 89.92,
+        "rss_avg_mb": 1093.85,
+        "rss_peak_mb": 1147.9
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.036,
+          3.036,
+          3.019
+        ],
+        "all_red_durations_s": [
+          2.034,
+          2.042,
+          2.005
+        ],
+        "min_yellow_s": 3.019,
+        "min_all_red_s": 2.005,
+        "transitions_count": 10
+      },
+      "instrumentation_overhead_ms": 115.011,
+      "subprocess_elapsed_sec": 69.66
+    },
+    {
+      "trial_id": "optimized_on_10",
+      "config": "optimized_on",
+      "env": {
+        "UVH26_IMMEDIATE_EMERGENCY_PUBLICATION": "true",
+        "UVH26_EMERGENCY_CANDIDATE_BURST": "true"
+      },
+      "horizon_sec": 62.0,
+      "actual_wall_sec": 62.0,
+      "status": "CONFIRMED",
+      "loop1_confirmed": true,
+      "confirm_epoch": 1,
+      "milestones": {
+        "T0_ns": 10290910476800,
+        "T0_meta": {
+          "road_id": 4,
+          "epoch": 1,
+          "frame": 440,
+          "source_ts": 1795622990.0110216
+        },
+        "T0_confirm_epoch_ns": 10290910476800,
+        "T0A_ns": 10291542924500,
+        "T0A_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6421,
+          "frame": 477,
+          "epoch": 1
+        },
+        "T1_ns": 10291542924500,
+        "T1_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.6421,
+          "bbox": [
+            5.522467980018029,
+            260.57258958082934,
+            407.45443021334137,
+            335.41864013671875
+          ],
+          "frame": 477,
+          "epoch": 1
+        },
+        "T2_ns": 10291683817100,
+        "T2_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "track_id": 1,
+          "event_id": 1,
+          "confidence": 0.9029,
+          "frame": 486,
+          "epoch": 1
+        },
+        "T3_ns": 10291684202200,
+        "T3_meta": {
+          "via": "publish_immediate_emergency",
+          "track_id": 1
+        },
+        "T4_ns": 10291686585000,
+        "T4_meta": {
+          "road_id": 4,
+          "category_id": 100,
+          "confidence": 0.9028692245483398,
+          "state": "APPROACHING"
+        },
+        "T5_YELLOW_ns": 10291710905100,
+        "T5_ALL_RED_ns": 10294736957200,
+        "T5_GREEN_ns": 10296766290400
+      },
+      "latencies_ms": {
+        "T0_to_T0A": 632.448,
+        "T0_to_T1": 632.448,
+        "T0_to_T2": 773.34,
+        "T0_confirm_epoch_to_T2": 773.34,
+        "T0_to_T3": 773.725,
+        "T2_to_T3": 0.385,
+        "T0_to_T4": 776.108,
+        "T2_to_T4": 2.768,
+        "T3_to_T4": 2.383,
+        "T0_to_T5_YELLOW": 800.428
+      },
+      "detection_audit": {
+        "raw_emg_detections_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 35
+        },
+        "candidate_hints_by_road": {
+          "1": 6,
+          "2": 1,
+          "3": 0,
+          "4": 35
+        },
+        "confirmed_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        },
+        "published_events_by_road": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 6
+        }
+      },
+      "scheduler_fairness": {
+        "emg_turns_by_road": {
+          "1": 183,
+          "2": 132,
+          "3": 122,
+          "4": 180
+        },
+        "traffic_turns_by_road": {
+          "1": 58,
+          "2": 60,
+          "3": 61,
+          "4": 57
+        },
+        "skip_traffic_turns_by_road": {
+          "1": 125,
+          "2": 72,
+          "3": 61,
+          "4": 123
+        },
+        "total_emg_turns": 617,
+        "total_traffic_turns": 236,
+        "emg_to_traffic_ratio": 2.614,
+        "mean_inference_ms": 98.1,
+        "mean_4road_cycle_ms": 392.41,
+        "roads_1_3_service_interval_s": {
+          "mean": 0.4257,
+          "p95": 0.8518,
+          "max": 1.2339
+        },
+        "roads_1_3_elig_to_start_s": {
+          "mean": 0.4257,
+          "p95": 0.8518,
+          "max": 1.2339
+        },
+        "roads_1_3_elig_to_comp_s": {
+          "mean": 0.5258,
+          "p95": 0.9499,
+          "max": 1.3713
+        },
+        "tier2_triggers": 72,
+        "tier0_triggers": 1,
+        "candidate_burst_activations": 14,
+        "candidate_burst_turns": 48
+      },
+      "resources": {
+        "cpu_scaling": "psutil raw sum across 12 logical cores (100% = 1 full core); normalized = raw / 12",
+        "cpu_raw_avg_pct": 917.15,
+        "cpu_raw_peak_pct": 1085.9,
+        "cpu_norm_avg_pct": 76.43,
+        "cpu_norm_peak_pct": 90.49,
+        "rss_avg_mb": 1087.02,
+        "rss_peak_mb": 1139.23
+      },
+      "safety_audit": {
+        "direct_green_to_green": 0,
+        "conflicting_greens": 0,
+        "false_preemptions_r1_3": 0,
+        "yellow_durations_s": [
+          3.02,
+          3.026,
+          3.048,
+          3.047
+        ],
+        "all_red_durations_s": [
+          2.026,
+          2.029,
+          2.027,
+          2.013
+        ],
+        "min_yellow_s": 3.02,
+        "min_all_red_s": 2.013,
+        "transitions_count": 13
+      },
+      "instrumentation_overhead_ms": 131.192,
+      "subprocess_elapsed_sec": 69.28
+    }
+  ]
+}
