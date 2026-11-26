@@ -1,0 +1,42 @@
+{
+  "fresh_clone_dir": "C:\\Users\\Pratik\\AppData\\Local\\Temp\\uvh26_fresh_clone_1795665444",
+  "fresh_clone_commit": "f8b189ef478ae36195de914bc32aa670e019094d",
+  "python_version": "3.14.3",
+  "dependency_install": {
+    "returncode": 0,
+    "elapsed_sec": 143.09
+  },
+  "asset_verification": {
+    "returncode": 0,
+    "output": "[OK]   uploads/road1.mp4 (1012431 bytes, sha256=fd14479af0805683...)\n[OK]   uploads/road2.mp4 (137573187 bytes, sha256=142e720aff8c8f67...)\n[OK]   uploads/road3.mp4 (1176433 bytes, sha256=491b472490f97def...)\n[OK]   uploads/road4.mp4 (2228447 bytes, sha256=e985a48a66708f62...)\n[OK]   weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.onnx (37851458 bytes, sha256=c41ae5b0bd1803bc...)\n[OK]   weights/emergency/best.onnx (37833798 bytes, sha256=d98e94d34030c944...)\n[OK]   weights/emergency/best.pt (19181274 bytes, sha256=43450bd7999582a4...)\n\nAll required external assets verified successfully."
+  },
+  "import_checks": {
+    "control.video_pipeline": true,
+    "control.main_loop": true,
+    "control.signal_state_machine": true,
+    "control.decision_store": true,
+    "detection.dual": true,
+    "detection.factory": true,
+    "tracking.emergency_tracker": true,
+    "tracking.sort_tracker": true,
+    "dashboard.api": true,
+    "dashboard.server": true
+  },
+  "pytest": {
+    "collected": 369,
+    "passed": 369,
+    "failed": 0,
+    "skipped": 0,
+    "returncode": 0,
+    "elapsed_sec": 46.75,
+    "summary": "369 passed in 44.07s"
+  },
+  "app_startup": {
+    "port": 56146,
+    "returncode": 0,
+    "stdout": "WARNING Unable to automatically guess model task, assuming 'task=detect'. Explicitly define task for your model, i.e. 'task=detect', 'segment', 'classify', 'pose', 'obb' or 'semantic'.\nSTATUS_CODE 200 KEYS ['decision', 'degraded_reasons', 'emergencies', 'emergency_history', 'roads', 'signal', 'system_mode', 'telemetry', 'timestamp']"
+  },
+  "git_status_after_run": "",
+  "git_clean": true,
+  "overall_status": "SOURCE_PACKAGING_COMPLETE"
+}
