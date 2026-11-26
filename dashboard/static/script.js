@@ -6,6 +6,12 @@ const timelineList = document.getElementById('timeline-list');
 let lastSignalState = null;
 let lastEmergencyIds = new Set();
 let lastMode = null;
+let sseConnection = null;
+let streamsActive = false;
+
+function idleCameraPlaceholder(roadId) {
+    return `data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%230b1120'/%3E%3Ctext x='50%25' y='48%25' fill='%2394a3b8' font-family='sans-serif' font-size='20' text-anchor='middle'%3EROAD ${roadId} — IDLE%3C/text%3E%3Ctext x='50%25' y='58%25' fill='%2364748b' font-family='sans-serif' font-size='14' text-anchor='middle'%3EClick START ANALYSIS%3C/text%3E%3C/svg%3E`;
+}
 
 function formatTimeSafe(ts) {
     if (ts === undefined || ts === null || isNaN(Number(ts)) || Number(ts) <= 0) {
@@ -73,6 +79,13 @@ function updateSystemStatus(state) {
             streamBadge.className = 'badge';
             streamBadge.innerText = `0/${total} STREAMS IDLE`;
         }
+    }
+
+    // Sync MJPEG stream connections strictly with RUNNING state to avoid HTTP/1.1 6-socket starvation
+    if (runtimeStatus === 'RUNNING' && !streamsActive) {
+        attachVideoStreams();
+    } else if ((runtimeStatus === 'STOPPED' || runtimeStatus === 'ERROR') && streamsActive) {
+        detachVideoStreams();
     }
 
     // Uptime / Server Time
@@ -413,9 +426,16 @@ function addTimelineEvent(message, type, timestamp) {
     }
 }
 
-// SSE Stream Connection
+// SSE Stream Connection (singleton — never open duplicate EventSource sockets)
 function connectSSE() {
+    if (sseConnection) {
+        try {
+            sseConnection.close();
+        } catch (_) {}
+        sseConnection = null;
+    }
     const evtSource = new EventSource("/api/stream");
+    sseConnection = evtSource;
 
     evtSource.addEventListener("update", function (event) {
         try {
@@ -560,7 +580,8 @@ function initUploadControls() {
     }
 }
 
-function refreshVideoStreams() {
+function attachVideoStreams() {
+    streamsActive = true;
     const ts = Date.now();
     for (let r = 1; r <= 4; r++) {
         const img = document.getElementById(`cam-img-${r}`);
@@ -570,29 +591,62 @@ function refreshVideoStreams() {
     }
 }
 
+function detachVideoStreams() {
+    streamsActive = false;
+    for (let r = 1; r <= 4; r++) {
+        const img = document.getElementById(`cam-img-${r}`);
+        if (img) {
+            img.src = idleCameraPlaceholder(r);
+        }
+    }
+}
+
 function initStreamReconnect() {
     for (let r = 1; r <= 4; r++) {
         const img = document.getElementById(`cam-img-${r}`);
         if (!img) continue;
         img.onerror = () => {
+            if (!streamsActive) return;
             setTimeout(() => {
-                img.src = `/api/video/${r}?t=${Date.now()}`;
+                if (streamsActive) {
+                    img.src = `/api/video/${r}?t=${Date.now()}`;
+                }
             }, 1000);
         };
     }
 }
 
 // Init
-window.onload = () => {
+window.addEventListener('load', () => {
+    detachVideoStreams();
     connectSSE();
     fetchVideoSources();
     initUploadControls();
     initStreamReconnect();
     addTimelineEvent("Dashboard initialized — Connected to UVH-26 Core System", "system", Date.now() / 1000);
-};
+});
+
+window.addEventListener('beforeunload', () => {
+    detachVideoStreams();
+    if (sseConnection) {
+        try {
+            sseConnection.close();
+        } catch (_) {}
+        sseConnection = null;
+    }
+});
 
 document.getElementById('btn-start').addEventListener('click', async () => {
+    const btnStart = document.getElementById('btn-start');
+    const origText = btnStart ? btnStart.innerText : '';
+    if (btnStart) {
+        btnStart.disabled = true;
+        btnStart.innerText = '⏳ STARTING...';
+    }
     try {
+        if (streamsActive) {
+            detachVideoStreams();
+        }
         const resp = await fetch('/api/start', { method: 'POST' });
         const data = await resp.json();
         if (!resp.ok || data.status === 'error') {
@@ -600,19 +654,36 @@ document.getElementById('btn-start').addEventListener('click', async () => {
             return;
         }
         addTimelineEvent(`Analysis ${data.status} (${data.runtime_status || 'RUNNING'})`, 'system', Date.now() / 1000);
-        refreshVideoStreams();
+        attachVideoStreams();
     } catch (err) {
         addTimelineEvent(`Start request failed: ${err.message}`, 'system', Date.now() / 1000);
+    } finally {
+        if (btnStart) {
+            btnStart.disabled = false;
+            btnStart.innerText = origText || '▶ START ANALYSIS';
+        }
     }
 });
 
 document.getElementById('btn-stop').addEventListener('click', async () => {
+    const btnStop = document.getElementById('btn-stop');
+    const origText = btnStop ? btnStop.innerText : '';
+    // Detach all 4 MJPEG sockets BEFORE sending /api/stop so HTTP/1.1 pool is free immediately
+    detachVideoStreams();
+    if (btnStop) {
+        btnStop.disabled = true;
+        btnStop.innerText = '⏳ STOPPING...';
+    }
     try {
-        const resp = await fetch('/api/stop', { method: 'POST' });
+        const resp = await fetch('/api/stop', { method: 'POST', keepalive: true });
         const data = await resp.json();
         addTimelineEvent(`Analysis ${data.status || 'stopped'} (${data.runtime_status || 'STOPPED'})`, 'system', Date.now() / 1000);
-        refreshVideoStreams();
     } catch (err) {
         addTimelineEvent(`Stop request failed: ${err.message}`, 'system', Date.now() / 1000);
+    } finally {
+        if (btnStop) {
+            btnStop.disabled = false;
+            btnStop.innerText = origText || '■ STOP ANALYSIS';
+        }
     }
 });

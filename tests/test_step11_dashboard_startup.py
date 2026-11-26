@@ -329,8 +329,17 @@ def test_6_4_telemetry_sse_status_changes_and_safe_timestamps(controlled_runtime
     assert stopped_state["verified_streams"] == 0
     assert stopped_state["telemetry"]["health"]["signal_fsm"] == "STANDBY"
 
-    # Frontend safety: formatTimeSafe & state.error handling present
-    with open(os.path.join(os.path.dirname(__file__), "..", "dashboard", "static", "script.js"), "r", encoding="utf-8") as f:
+    # Frontend safety: formatTimeSafe & state.error handling + HTTP/1.1 connection pool guards
+    static_dir = os.path.join(os.path.dirname(__file__), "..", "dashboard", "static")
+    with open(os.path.join(static_dir, "script.js"), "r", encoding="utf-8") as f:
         js = f.read()
     assert "formatTimeSafe" in js
     assert "state.error" in js
+    assert "sseConnection.close()" in js
+    assert "detachVideoStreams" in js
+    assert "attachVideoStreams" in js
+
+    with open(os.path.join(static_dir, "index.html"), "r", encoding="utf-8") as f:
+        html = f.read()
+    for rid in (1, 2, 3, 4):
+        assert f'src="/api/video/{rid}"' not in html, f"index.html must not eagerly open /api/video/{rid} while STOPPED"
