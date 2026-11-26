@@ -185,11 +185,11 @@ def build_dashboard_state() -> dict:
             if highest_emg:
                 cat_id = getattr(highest_emg, "category_id", 100)
                 v_type = EMERGENCY_CATEGORY_MAPPING.get(cat_id, "EMERGENCY VEHICLE").upper()
-                explanation = f"EMERGENCY PREEMPTION: {v_type} DETECTED ON ROAD {highest_emg.road_id} (CONF: {highest_emg.confidence:.2f})"
+                explanation = f"EMERGENCY PREEMPTION | PRIORITY: ROAD {highest_emg.road_id} | VEHICLE: {v_type} | CONFIDENCE: {highest_emg.confidence:.2f}"
             else:
                 explanation = "EMERGENCY PREEMPTION OVERRIDE ACTIVE"
         else:
-            explanation = f"NORMAL ADAPTIVE PRIORITY: ROAD {selected_road} SELECTED BASED ON TRAFFIC PCE LOAD"
+            explanation = f"NORMAL ROUND-ROBIN | NEXT ROAD: ROAD {selected_road} | REASON: FAIRNESS CURSOR"
         
         # Serialize road states safely
         for rs in decision.road_states:
@@ -292,6 +292,45 @@ def build_dashboard_state() -> dict:
     }
 
     latencies = getattr(_pipeline, "latency_stats", {}) if _pipeline else {}
+    fairness_sched = getattr(_pipeline, "fairness_scheduler", None) if _pipeline else None
+    raw_diag = getattr(_pipeline, "road_diagnostics", {}) if _pipeline else {}
+    ai_fps_map = getattr(_pipeline, "ai_fps_rates", {}) if _pipeline else {}
+    decoded_map = getattr(_pipeline, "decoded_frame_counts", {}) if _pipeline else {}
+    grants_map = getattr(fairness_sched, "normal_green_grants", {}) if fairness_sched else {}
+    last_served_map = getattr(fairness_sched, "last_served", {}) if fairness_sched else {}
+
+    per_road_diagnostics = {}
+    for rid in (1, 2, 3, 4):
+        d_item = raw_diag.get(rid, {})
+        grant_cnt = 0
+        served_ts = 0.0
+        for k, v in grants_map.items():
+            if int(k) == rid:
+                grant_cnt = int(v)
+        for k, v in last_served_map.items():
+            if int(k) == rid:
+                served_ts = float(v)
+        per_road_diagnostics[rid] = {
+            "frames_captured": int(decoded_map.get(rid, d_item.get("frames_captured", 0))),
+            "emergency_inference_calls": int(d_item.get("emergency_inference_calls", 0)),
+            "emergency_inference_fps": round(float(ai_fps_map.get(rid, 0.0)), 3),
+            "raw_emergency_detections": int(d_item.get("raw_emergency_detections", 0)),
+            "qualifying_candidates": int(d_item.get("qualifying_candidates", 0)),
+            "qualified_detections": int(d_item.get("qualified_detections", 0)),
+            "confirmed_emergencies": int(d_item.get("confirmed_emergencies", 0)),
+            "normal_green_grants": grant_cnt,
+            "last_served_timestamp": served_ts,
+        }
+
+    primary_emg = emergencies[0] if emergencies else None
+    scheduling_info = {
+        "current_serving_road": _signal_controller.active_road,
+        "next_scheduled_road": selected_road if selected_road is not None else getattr(_signal_controller, "_next_road", None),
+        "reason": "EMERGENCY PREEMPTION" if decision_reason == "EMERGENCY_PREEMPTION" else "FAIRNESS CURSOR",
+        "vehicle": (primary_emg["type"].upper() if primary_emg else None),
+        "confidence": (primary_emg["confidence"] if primary_emg else None),
+        "emergency_confirmation_delay_ms": latencies.get("emergency_detection_delay_ms"),
+    }
 
     telemetry = {
         "health": system_health,
@@ -304,8 +343,10 @@ def build_dashboard_state() -> dict:
             "drop_rate": health.frame_drop_rate,
             "queue_depth": health.queue_depth,
             "frame_age_at_decision": health.frame_age_at_decision,
-            "ai_fps": getattr(_pipeline, "ai_fps_rates", {}) if _pipeline else {}
+            "ai_fps": ai_fps_map
         },
+        "per_road_diagnostics": per_road_diagnostics,
+        "scheduling": scheduling_info,
         "latency": {
             "decode_to_submit_ms": latencies.get("decode_to_submit_ms", 0.0),
             "inference_ms": latencies.get("inference_ms", 0.0),

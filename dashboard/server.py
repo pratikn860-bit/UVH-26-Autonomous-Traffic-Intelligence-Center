@@ -237,6 +237,7 @@ class DashboardRuntime:
                 self.analytics_logger = AnalyticsLogger(db_path=self.db_path)
                 self.analytics_logger.start()
 
+            burst_enabled = os.environ.get("UVH26_EMERGENCY_CANDIDATE_BURST", "true").lower() in ("true", "1", "yes")
             self.pipeline = VideoPipeline(
                 video_paths=video_paths,
                 clock=self.clock,
@@ -246,6 +247,7 @@ class DashboardRuntime:
                 detector=detector,
                 roads_yaml=_ROADS_YAML,
                 mode=effective_mode,
+                emergency_candidate_burst_enabled=burst_enabled,
             )
             self.pipeline.analytics_logger = self.analytics_logger
 

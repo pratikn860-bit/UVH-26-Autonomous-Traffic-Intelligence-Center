@@ -180,10 +180,12 @@ function updateMetrics(state) {
     container.innerHTML = '';
 
     const roads = state.roads || [];
+    const perRoadDiag = (state.telemetry && state.telemetry.per_road_diagnostics) ? state.telemetry.per_road_diagnostics : {};
 
     roads.forEach((road, idx) => {
         const card = document.createElement('div');
         card.className = `metric-card rank-${idx + 1}`;
+        const diag = perRoadDiag[road.road_id] || perRoadDiag[String(road.road_id)] || {};
 
         const qLen = road.queue_length !== undefined && road.queue_length !== null ? road.queue_length : 'N/A';
         const vCnt = road.count !== undefined && road.count !== null ? road.count : 'N/A';
@@ -193,11 +195,13 @@ function updateMetrics(state) {
         const speed = road.velocity_avg !== undefined && road.velocity_avg !== null && !isNaN(road.velocity_avg) ? road.velocity_avg.toFixed(1) : 'N/A';
         const cong = road.congestion_level !== undefined && road.congestion_level !== null && !isNaN(road.congestion_level) ? (road.congestion_level * 100).toFixed(0) + '%' : 'N/A';
         const score = road.road_load_score !== undefined && road.road_load_score !== null && !isNaN(road.road_load_score) ? road.road_load_score.toFixed(2) : 'N/A';
+        const grants = diag.normal_green_grants !== undefined ? diag.normal_green_grants : 0;
+        const emgFps = diag.emergency_inference_fps !== undefined ? Number(diag.emergency_inference_fps).toFixed(1) : '0.0';
 
         card.innerHTML = `
             <div class="card-header">
                 <span class="road-name">ROAD ${road.road_id}</span>
-                <span class="road-score">Load Score: ${score}</span>
+                <span class="road-score">Load: ${score} · Grants: ${grants} · AI: ${emgFps} FPS</span>
             </div>
             <div class="card-stats">
                 <div class="stat"><span class="label">Queue / Vehicles:</span><span class="value">${qLen} / ${vCnt}</span></div>

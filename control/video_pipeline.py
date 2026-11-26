@@ -195,7 +195,7 @@ class VideoPipeline:
 
         self.road_metrics = RoadMetrics(health_monitor=self.health_monitor)
         self.road_load_engine = RoadLoadEngine()
-        self.fairness_scheduler = FairnessScheduler(max_consecutive_priority=2)
+        self.fairness_scheduler = FairnessScheduler(max_consecutive_priority=2, round_robin=True)
         self.emergency_manager = EmergencyManager()
 
         self.latest_frames = {}
@@ -233,8 +233,27 @@ class VideoPipeline:
         self._first_emergency_detected_ts: dict = {}
         self.last_emergency_detection_delay_ms: Optional[float] = None
 
-        # Fairness tracking
+        # Fairness tracking (preserve cursor across emergency interruptions)
         self._last_green_road = None
+        self._last_normal_phase_start = None
+        self._last_diag_log_ts = 0.0
+        self.road_diagnostics: Dict[int, dict] = {
+            rid: {
+                "frames_captured": 0,
+                "emergency_inference_calls": 0,
+                "raw_emergency_detections": 0,
+                "qualifying_candidates": 0,
+                "qualified_detections": 0,
+                "rejected_detections": 0,
+                "confirmed_emergencies": 0,
+                "last_tracker_id": None,
+                "last_class_id": None,
+                "last_confidence": None,
+                "confirmation_latency_ms": None,
+                "last_publication_status": "NONE",
+            }
+            for rid in video_paths
+        }
 
         # Feature flag: Immediate Emergency Alert Publication (Task 1)
         self._immediate_publication_enabled = is_immediate_emergency_publication_enabled()
@@ -723,6 +742,20 @@ class VideoPipeline:
                 t_inf_end = time.perf_counter()
                 last_inf_latency_ms = (t_inf_end - t_inf_start) * 1000.0
 
+                # Record per-road emergency diagnostics (bounded, non-spammy)
+                diag = self.road_diagnostics.get(rid)
+                if diag is not None:
+                    diag["frames_captured"] = self.decoded_frame_counts.get(rid, 0)
+                    diag["emergency_inference_calls"] += 1
+                    emg_dets = [d for d in detections if d.category_id >= 100]
+                    diag["raw_emergency_detections"] += len(emg_dets)
+                    diag["qualifying_candidates"] += sum(1 for d in emg_dets if d.score >= 0.15)
+                    diag["qualified_detections"] += sum(1 for d in emg_dets if d.score >= 0.60)
+                    if emg_dets:
+                        best_d = max(emg_dets, key=lambda x: x.score)
+                        diag["last_class_id"] = int(best_d.category_id)
+                        diag["last_confidence"] = round(float(best_d.score), 4)
+
                 # Check for strictly validated emergency candidates
                 if self._emergency_candidate_burst_enabled:
                     has_emergency_candidate = any(
@@ -811,6 +844,14 @@ class VideoPipeline:
                                 first_det_t = t_decoded
                                 delay_ms = max(50.0, (now_t_emg - first_det_t) * 1000.0)
                             self.last_emergency_detection_delay_ms = round(delay_ms, 2)
+                            diag = self.road_diagnostics.get(rid)
+                            if diag is not None:
+                                diag["confirmed_emergencies"] += 1
+                                diag["last_tracker_id"] = e.track_id
+                                diag["last_class_id"] = int(e.category_id)
+                                diag["last_confidence"] = round(float(getattr(e, "confidence", 0.0)), 4)
+                                diag["confirmation_latency_ms"] = self.last_emergency_detection_delay_ms
+                                diag["last_publication_status"] = "PUBLISHED" if (self._immediate_publication_enabled and self.decision_store) else "DECISION_LOOP"
                             logger.info(
                                 "[Pipeline] Emergency CONFIRMED for track %d (%s) on Road %d: detection delay = %.1f ms",
                                 e.track_id, vehicle_type, rid, delay_ms
@@ -885,17 +926,26 @@ class VideoPipeline:
                 max_load = ranked_states[0].road_load_score if ranked_states else 0.0
                 last_dense_scene = (max_load >= self.dense_scene_threshold)
                 current_green = self.signal_controller.active_road if self.signal_controller else None
+                is_emg_green = bool(
+                    self.signal_controller and getattr(self.signal_controller, "_current_phase_is_emergency", False)
+                )
+                phase_start = self.signal_controller.get_phase_start_time() if self.signal_controller else None
+
+                # Detect if a new NORMAL GREEN phase just started (do not advance cursor on emergency GREEN)
+                normal_phase_started = (
+                    current_green is not None
+                    and not is_emg_green
+                    and (current_green != self._last_green_road or phase_start != self._last_normal_phase_start)
+                )
+                if current_green is not None and not is_emg_green:
+                    if normal_phase_started:
+                        self.fairness_scheduler.update_priority_counters(states, current_green, timestamp)
+                        self._last_normal_phase_start = phase_start
+                    self._last_green_road = current_green
 
                 fairness_road = self.fairness_scheduler.select_next_road(ranked_states, current_green=current_green)
                 if fairness_road is None:
                     fairness_road = 1
-
-                # Detect if a new GREEN phase just started (for fairness counter update)
-                phase_changed = (
-                    current_green is not None
-                    and current_green != self._last_green_road
-                )
-                self._last_green_road = current_green
 
                 # Prune stale active emergency events (25s TTL), but NEVER while active signal preemption depends on it
                 stale_emg_keys = [
@@ -913,11 +963,12 @@ class VideoPipeline:
                 active_emg = list(self._active_emergency_events.values())
                 chosen_road, reason = self.emergency_manager.resolve_signal_decision(fairness_road, active_emg)
 
-                # Only advance fairness counters on actual normal phase transitions
-                if reason == "NORMAL_PRIORITY" and phase_changed:
-                    self.fairness_scheduler.update_priority_counters(states, current_green, timestamp)
-
                 cap_activated = self.fairness_scheduler.last_cap_activated if reason == "NORMAL_PRIORITY" else False
+
+                # Periodic structured diagnostic log (every 5.0s, bounded)
+                if (now - self._last_diag_log_ts) >= 5.0:
+                    self._last_diag_log_ts = now
+                    logger.info("[PipelineDiag] per_road=%s normal_grants=%s", self.road_diagnostics, {int(k): v for k, v in self.fairness_scheduler.normal_green_grants.items()})
 
                 decision = TrafficDecision(
                     timestamp=timestamp,
