@@ -243,10 +243,13 @@ class VideoPipeline:
         self._last_green_road = None
         self._last_normal_phase_start = None
         self._last_diag_log_ts = 0.0
+        self._inference_start_wall_ts = 0.0
         self.road_diagnostics: Dict[int, dict] = {
             rid: {
                 "frames_captured": 0,
                 "emergency_inference_calls": 0,
+                "traffic_inference_calls": 0,
+                "duplicate_frames_skipped": 0,
                 "raw_emergency_detections": 0,
                 "qualifying_candidates": 0,
                 "qualified_detections": 0,
@@ -762,8 +765,12 @@ class VideoPipeline:
                 # Record per-road emergency diagnostics (bounded, non-spammy)
                 diag = self.road_diagnostics.get(rid)
                 if diag is not None:
+                    if self._inference_start_wall_ts <= 0.0:
+                        self._inference_start_wall_ts = time.time()
                     diag["frames_captured"] = self.decoded_frame_counts.get(rid, 0)
                     diag["emergency_inference_calls"] += 1
+                    if not skip_traffic:
+                        diag["traffic_inference_calls"] += 1
                     emg_dets = [d for d in detections if d.category_id >= 100]
                     diag["raw_emergency_detections"] += len(emg_dets)
                     diag["qualifying_candidates"] += sum(1 for d in emg_dets if d.score >= 0.15)

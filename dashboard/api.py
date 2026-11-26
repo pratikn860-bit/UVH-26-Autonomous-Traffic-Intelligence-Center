@@ -300,6 +300,9 @@ def build_dashboard_state() -> dict:
     last_served_map = getattr(fairness_sched, "last_served", {}) if fairness_sched else {}
 
     per_road_diagnostics = {}
+    inf_start_ts = getattr(_pipeline, "_inference_start_wall_ts", 0.0) if _pipeline else 0.0
+    inf_elapsed_sec = max(0.001, time.time() - inf_start_ts) if inf_start_ts > 0.0 else 0.0
+    src_fps_map = getattr(_pipeline, "source_fps", {}) if _pipeline else {}
     for rid in (1, 2, 3, 4):
         d_item = raw_diag.get(rid, {})
         grant_cnt = 0
@@ -310,10 +313,23 @@ def build_dashboard_state() -> dict:
         for k, v in last_served_map.items():
             if int(k) == rid:
                 served_ts = float(v)
+        emg_calls = int(d_item.get("emergency_inference_calls", 0))
+        trf_calls = int(d_item.get("traffic_inference_calls", 0))
+        disp_cnt = int(display_seq.get(rid, 0))
+        emg_cum_fps = (emg_calls / inf_elapsed_sec) if inf_elapsed_sec > 0.0 else 0.0
+        trf_cum_fps = (trf_calls / inf_elapsed_sec) if inf_elapsed_sec > 0.0 else 0.0
+        disp_cum_fps = (disp_cnt / inf_elapsed_sec) if inf_elapsed_sec > 0.0 else 0.0
         per_road_diagnostics[rid] = {
             "frames_captured": int(decoded_map.get(rid, d_item.get("frames_captured", 0))),
-            "emergency_inference_calls": int(d_item.get("emergency_inference_calls", 0)),
-            "emergency_inference_fps": round(float(ai_fps_map.get(rid, 0.0)), 3),
+            "emergency_inference_calls": emg_calls,
+            "traffic_inference_calls": trf_calls,
+            "duplicate_frames_skipped": int(d_item.get("duplicate_frames_skipped", 0)),
+            "emergency_inference_fps": round(emg_cum_fps, 3),
+            "emergency_window_fps": round(float(ai_fps_map.get(rid, 0.0)), 3),
+            "traffic_inference_fps": round(trf_cum_fps, 3),
+            "camera_fps": round(float(src_fps_map.get(rid, 0.0)), 2),
+            "display_fps": round(disp_cum_fps, 2),
+            "total_inference_fps": round(emg_cum_fps + trf_cum_fps, 3),
             "raw_emergency_detections": int(d_item.get("raw_emergency_detections", 0)),
             "qualifying_candidates": int(d_item.get("qualifying_candidates", 0)),
             "qualified_detections": int(d_item.get("qualified_detections", 0)),
@@ -762,7 +778,12 @@ async def video_feed_road(road_id: int, request: Request):
 
     async def frame_generator():
         last_frame_seq = None
-        max_fps = float(os.environ.get("UVH_MJPEG_MAX_FPS", "24.0"))
+        if "UVH_MJPEG_MAX_FPS" in os.environ:
+            max_fps = float(os.environ["UVH_MJPEG_MAX_FPS"])
+        elif road_id == 2:
+            max_fps = float(os.environ.get("UVH_MJPEG_MAX_FPS_ROAD2", "24.0"))
+        else:
+            max_fps = float(os.environ.get("UVH_MJPEG_MAX_FPS_OTHER", "15.0"))
         min_frame_interval = (1.0 / max_fps) if max_fps > 0 else 0.0
         last_sent_ts = 0.0
 
