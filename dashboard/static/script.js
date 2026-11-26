@@ -7,17 +7,44 @@ let lastSignalState = null;
 let lastEmergencyIds = new Set();
 let lastMode = null;
 
+function formatTimeSafe(ts) {
+    if (ts === undefined || ts === null || isNaN(Number(ts)) || Number(ts) <= 0) {
+        return '--:--:--';
+    }
+    const d = new Date(Number(ts) * 1000);
+    if (isNaN(d.getTime())) {
+        return '--:--:--';
+    }
+    return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 function updateSystemStatus(state) {
-    // Mode Banner
+    if (!state || state.error) {
+        return;
+    }
+
+    // Mode Banner (Application Mode + Runtime Status + System Mode — never UNDEFINED)
     const modeEl = document.getElementById('system-mode');
     const modeBanner = document.getElementById('system-mode-banner');
     const degradedReasonsEl = document.getElementById('degraded-reasons');
+    const appMode = state.application_mode || 'PROTOTYPE';
+    const runtimeStatus = state.runtime_status || 'STOPPED';
+    const sysMode = state.system_mode || 'NORMAL';
+    const displayLabel = runtimeStatus === 'RUNNING'
+        ? `${appMode} · ${runtimeStatus} (${sysMode})`
+        : `${appMode} · ${runtimeStatus}`;
 
-    if (lastMode !== state.system_mode || state.system_mode === 'DEGRADED') {
-        modeBanner.className = `mode-banner mode-${state.system_mode}`;
-        modeEl.innerText = state.system_mode;
+    if (lastMode !== displayLabel || sysMode === 'DEGRADED' || runtimeStatus === 'ERROR') {
+        const bannerClass = runtimeStatus === 'ERROR'
+            ? 'DEGRADED'
+            : (runtimeStatus === 'RUNNING' ? sysMode : 'NORMAL');
+        modeBanner.className = `mode-banner mode-${bannerClass}`;
+        modeEl.innerText = displayLabel;
 
-        if (state.system_mode === 'DEGRADED' && state.degraded_reasons && state.degraded_reasons.length > 0) {
+        if (runtimeStatus === 'ERROR' && state.runtime_error) {
+            degradedReasonsEl.innerText = `ERROR: ${state.runtime_error}`;
+            degradedReasonsEl.style.display = 'block';
+        } else if (sysMode === 'DEGRADED' && state.degraded_reasons && state.degraded_reasons.length > 0) {
             degradedReasonsEl.innerText = `ISSUES: ${state.degraded_reasons.join(', ').toUpperCase()}`;
             degradedReasonsEl.style.display = 'block';
         } else {
@@ -25,15 +52,31 @@ function updateSystemStatus(state) {
             degradedReasonsEl.style.display = 'none';
         }
 
-        if (lastMode && lastMode !== state.system_mode) {
-            addTimelineEvent(`System mode changed to ${state.system_mode}`, 'system', state.timestamp);
+        if (lastMode && lastMode !== displayLabel) {
+            addTimelineEvent(`System status: ${displayLabel}`, 'system', state.timestamp);
         }
-        lastMode = state.system_mode;
+        lastMode = displayLabel;
+    }
+
+    // Verified Stream Badge (only green 4/4 LIVE STREAMS when 4 streams deliver real frames)
+    const streamBadge = document.getElementById('live-streams-badge');
+    if (streamBadge) {
+        const verified = Number(state.verified_streams || 0);
+        const total = Number(state.total_streams || 4);
+        if (runtimeStatus === 'RUNNING' && verified === total && total > 0) {
+            streamBadge.className = 'badge badge-live';
+            streamBadge.innerText = `${verified}/${total} LIVE STREAMS (TRUE 1×)`;
+        } else if (runtimeStatus === 'RUNNING' || runtimeStatus === 'STARTING') {
+            streamBadge.className = 'badge';
+            streamBadge.innerText = `${verified}/${total} STREAMS (${runtimeStatus})`;
+        } else {
+            streamBadge.className = 'badge';
+            streamBadge.innerText = `0/${total} STREAMS IDLE`;
+        }
     }
 
     // Uptime / Server Time
-    const d = new Date(state.timestamp * 1000);
-    document.getElementById('server-time').innerText = d.toLocaleTimeString();
+    document.getElementById('server-time').innerText = formatTimeSafe(state.timestamp);
 
     // Connection Status
     const connEl = document.getElementById('connection-status');
@@ -197,8 +240,7 @@ function updateEmergencies(state) {
             document.getElementById('alert-signal').innerText = `ROAD ${state.signal.current_green_road || e.road_id} ${state.signal.active_state || 'GREEN'}`;
             document.getElementById('alert-status').innerText = e.state.toUpperCase();
 
-            const timeStr = new Date(state.timestamp * 1000).toLocaleTimeString();
-            document.getElementById('alert-time').innerText = timeStr;
+            document.getElementById('alert-time').innerText = formatTimeSafe(state.timestamp);
         }
 
         emergencies.forEach(emg => {
@@ -249,8 +291,7 @@ function updateEmergencyHistory(history) {
     const reversed = [...history].reverse();
     reversed.forEach(item => {
         const tr = document.createElement('tr');
-        const d = new Date(item.timestamp * 1000);
-        const timeStr = d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const timeStr = formatTimeSafe(item.timestamp);
 
         tr.innerHTML = `
             <td>${timeStr}</td>
@@ -335,10 +376,11 @@ function updateTelemetry(state) {
         const setHealthItem = (id, val) => {
             const el = document.getElementById(id);
             if (!el) return;
-            el.innerText = val;
-            el.className = 'h-val ' + (val.includes('HEALTHY') || val.includes('ONLINE') || val.includes('ACTIVE') || val.includes('RUNNING') || val.includes('CONTAINER') || val.includes('Connected')
+            const text = val || 'UNKNOWN';
+            el.innerText = text;
+            el.className = 'h-val ' + (text.includes('HEALTHY') || text.includes('ONLINE') || text.includes('ACTIVE') || text.includes('RUNNING') || text.includes('CONTAINER') || text.includes('LOCAL') || text.includes('Connected')
                 ? 'status-pass'
-                : (val.includes('DEGRADED') || val.includes('STALE') || val.includes('STANDBY') ? 'status-warn' : 'status-fail'));
+                : (text.includes('DEGRADED') || text.includes('STALE') || text.includes('STANDBY') || text.includes('STOPPED') || text.includes('Idle') ? 'status-warn' : 'status-fail'));
         };
 
         setHealthItem('sh-system', h.system);
@@ -353,8 +395,7 @@ function updateTelemetry(state) {
 }
 
 function addTimelineEvent(message, type, timestamp) {
-    const d = new Date(timestamp * 1000);
-    const timeStr = d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const timeStr = formatTimeSafe(timestamp);
 
     const li = document.createElement('li');
     li.className = `type-${type}`;
@@ -515,17 +556,59 @@ function initUploadControls() {
     }
 }
 
+function refreshVideoStreams() {
+    const ts = Date.now();
+    for (let r = 1; r <= 4; r++) {
+        const img = document.getElementById(`cam-img-${r}`);
+        if (img) {
+            img.src = `/api/video/${r}?t=${ts}`;
+        }
+    }
+}
+
+function initStreamReconnect() {
+    for (let r = 1; r <= 4; r++) {
+        const img = document.getElementById(`cam-img-${r}`);
+        if (!img) continue;
+        img.onerror = () => {
+            setTimeout(() => {
+                img.src = `/api/video/${r}?t=${Date.now()}`;
+            }, 1000);
+        };
+    }
+}
+
 // Init
 window.onload = () => {
     connectSSE();
     fetchVideoSources();
     initUploadControls();
+    initStreamReconnect();
     addTimelineEvent("Dashboard initialized — Connected to UVH-26 Core System", "system", Date.now() / 1000);
 };
 
-document.getElementById('btn-start').addEventListener('click', () => {
-    fetch('/api/start', { method: 'POST' });
+document.getElementById('btn-start').addEventListener('click', async () => {
+    try {
+        const resp = await fetch('/api/start', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok || data.status === 'error') {
+            addTimelineEvent(`Start failed: ${data.detail || 'Unknown error'}`, 'system', Date.now() / 1000);
+            return;
+        }
+        addTimelineEvent(`Analysis ${data.status} (${data.runtime_status || 'RUNNING'})`, 'system', Date.now() / 1000);
+        refreshVideoStreams();
+    } catch (err) {
+        addTimelineEvent(`Start request failed: ${err.message}`, 'system', Date.now() / 1000);
+    }
 });
-document.getElementById('btn-stop').addEventListener('click', () => {
-    fetch('/api/stop', { method: 'POST' });
+
+document.getElementById('btn-stop').addEventListener('click', async () => {
+    try {
+        const resp = await fetch('/api/stop', { method: 'POST' });
+        const data = await resp.json();
+        addTimelineEvent(`Analysis ${data.status || 'stopped'} (${data.runtime_status || 'STOPPED'})`, 'system', Date.now() / 1000);
+        refreshVideoStreams();
+    } catch (err) {
+        addTimelineEvent(`Stop request failed: ${err.message}`, 'system', Date.now() / 1000);
+    }
 });

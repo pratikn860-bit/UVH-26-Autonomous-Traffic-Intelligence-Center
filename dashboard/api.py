@@ -8,12 +8,15 @@ Aggregates state from core components (read-only) into a frontend-friendly DTO.
 import asyncio
 import json
 import logging
+import os
+import shutil
+import threading
 import time
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import FastAPI, Request, UploadFile, File, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from sse_starlette.sse import EventSourceResponse
 import cv2
 
@@ -26,8 +29,6 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="UVH-26 Dashboard API")
 
 # Dedicated custom upload directory — NEVER overwrites original default videos
-import os
-import shutil
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
@@ -42,12 +43,54 @@ DEFAULT_VIDEO_SOURCES = {
 }
 _active_sources = {k: dict(v) for k, v in DEFAULT_VIDEO_SOURCES.items()}
 
-# Globals populated by server.py
+# Globals populated by server.py or tests
 _clock = None
 _health_monitor = None
 _decision_store = None
 _signal_controller = None
 _pipeline = None
+
+# Application mode vs Runtime lifecycle state (Step 11)
+_runtime_lock = threading.RLock()
+_application_mode: str = os.environ.get("UVH_APP_MODE", "PROTOTYPE").upper() or "PROTOTYPE"
+_runtime_status: str = "STOPPED"
+_runtime_error: Optional[str] = None
+_runtime_start_fn: Optional[Callable[[], dict]] = None
+_runtime_stop_fn: Optional[Callable[[], dict]] = None
+
+
+def set_application_mode(mode: str) -> None:
+    global _application_mode
+    _application_mode = (mode or "PROTOTYPE").upper()
+
+
+def set_runtime_status(status: str, error: Optional[str] = None) -> None:
+    global _runtime_status, _runtime_error
+    with _runtime_lock:
+        _runtime_status = status
+        _runtime_error = error
+
+
+def get_runtime_status() -> str:
+    return _runtime_status
+
+
+def register_runtime_controller(
+    start_fn: Optional[Callable[[], dict]],
+    stop_fn: Optional[Callable[[], dict]],
+) -> None:
+    global _runtime_start_fn, _runtime_stop_fn
+    with _runtime_lock:
+        _runtime_start_fn = start_fn
+        _runtime_stop_fn = stop_fn
+
+
+def _notify_sse() -> None:
+    if _decision_store is not None and hasattr(_decision_store, "_notify_sse_listeners"):
+        try:
+            _decision_store._notify_sse_listeners()
+        except Exception:
+            pass
 
 
 def inject_dependencies(clock, health_monitor, decision_store, signal_controller, pipeline=None):
@@ -199,7 +242,23 @@ def build_dashboard_state() -> dict:
     # Dynamic component status verification
     is_running = getattr(_pipeline, "is_running", False) if _pipeline else False
     active_decoders = len([t for t in getattr(_pipeline, "_decoder_threads", []) if t.is_alive()]) if _pipeline and is_running else 0
-    total_streams = len(getattr(_pipeline, "video_paths", {})) if _pipeline else 0
+    total_streams = len(getattr(_pipeline, "video_paths", {})) if _pipeline else len(_active_sources)
+    display_seq = getattr(_pipeline, "display_seq", {}) if _pipeline else {}
+    display_frames = getattr(_pipeline, "display_frames", {}) if _pipeline else {}
+    verified_streams = (
+        sum(
+            1
+            for rid in getattr(_pipeline, "video_paths", {})
+            if display_seq.get(rid, 0) > 0 and display_frames.get(rid) is not None
+        )
+        if (_pipeline and is_running)
+        else 0
+    )
+
+    if _runtime_status in ("STARTING", "STOPPING", "ERROR"):
+        effective_runtime_status = _runtime_status
+    else:
+        effective_runtime_status = "RUNNING" if is_running else "STOPPED"
     
     traffic_model_status = "ONLINE (YOLOv11-S)" if is_running else "STANDBY"
     emergency_model_status = "ONLINE (Emergency-V1)" if is_running else "STANDBY"
@@ -211,15 +270,19 @@ def build_dashboard_state() -> dict:
                 emergency_model_status = f"DEGRADED ({ms.consecutive_failures} fails)"
 
     fsm_state = _signal_controller.state if _signal_controller else "UNKNOWN"
-    fsm_status = "FAILSAFE" if fsm_state == "FLASHING_RED_FAILSAFE" else "RUNNING"
-    decision_engine_status = "RUNNING" if is_running and not stale else ("STALE" if stale else "STANDBY")
+    fsm_status = (
+        "FAILSAFE"
+        if fsm_state == "FLASHING_RED_FAILSAFE"
+        else ("RUNNING" if effective_runtime_status == "RUNNING" else "STANDBY")
+    )
+    decision_engine_status = "RUNNING" if is_running and not stale else ("STALE" if (is_running and stale) else "STANDBY")
     
     is_docker = os.path.exists('/.dockerenv') or os.environ.get('UVH_MODE') == 'PRODUCTION'
     docker_status = "CONTAINER" if is_docker else "LOCAL"
 
     system_health = {
-        "system": "HEALTHY" if health.system_mode in ("NORMAL", "EMERGENCY") and is_running else ("STOPPED" if not is_running else health.system_mode),
-        "video_streams": f"{active_decoders}/{total_streams} Connected",
+        "system": "HEALTHY" if health.system_mode in ("NORMAL", "EMERGENCY") and is_running else ("ERROR" if effective_runtime_status == "ERROR" else ("STOPPED" if not is_running else health.system_mode)),
+        "video_streams": f"{verified_streams}/{total_streams} Connected" if is_running else f"0/{total_streams} Idle",
         "vehicle_model": traffic_model_status,
         "emergency_model": emergency_model_status,
         "sort_tracking": "ACTIVE" if is_running else "STANDBY",
@@ -270,6 +333,11 @@ def build_dashboard_state() -> dict:
 
     state = {
         "timestamp": now,
+        "application_mode": _application_mode,
+        "runtime_status": effective_runtime_status,
+        "runtime_error": _runtime_error,
+        "verified_streams": verified_streams,
+        "total_streams": total_streams,
         "system_mode": health.system_mode,
         "degraded_reasons": health.degraded_reasons,
         "signal": signal_status,
@@ -446,36 +514,103 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
 @app.post("/api/start")
 def start_analysis():
     logger.info("[API] Received /api/start command")
-    if _decision_store:
-        _decision_store.clear()
-    if _signal_controller:
-        _signal_controller._current_phase_is_emergency = False
-        _signal_controller._emergency_preemption = False
-    if _pipeline:
-        if _pipeline.is_running:
-            _pipeline.stop()
-        for rid, src in _active_sources.items():
-            _pipeline.video_paths[rid] = src["path"]
-        _pipeline.start()
-        logger.info("[API] VideoPipeline started by /api/start with sources: %s", {r: _active_sources[r]["filename"] for r in _active_sources})
-    return {
-        "status": "started",
-        "running": _pipeline.is_running if _pipeline else False,
-        "sources": {r: _active_sources[r]["filename"] for r in _active_sources}
-    }
+    with _runtime_lock:
+        if _runtime_start_fn is not None:
+            try:
+                result = _runtime_start_fn()
+                _notify_sse()
+                return result
+            except Exception as e:
+                logger.exception("[API] /api/start failed: %s", e)
+                set_runtime_status("ERROR", str(e))
+                _notify_sse()
+                return JSONResponse(
+                    status_code=500,
+                    content={
+                        "status": "error",
+                        "runtime_status": "ERROR",
+                        "application_mode": _application_mode,
+                        "running": False,
+                        "detail": str(e),
+                    },
+                )
+
+        # Fallback path when a pipeline was injected directly (e.g. unit tests)
+        if _pipeline and getattr(_pipeline, "is_running", False):
+            set_runtime_status("RUNNING", None)
+            _notify_sse()
+            return {
+                "status": "already_running",
+                "runtime_status": "RUNNING",
+                "application_mode": _application_mode,
+                "running": True,
+                "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+            }
+
+        if _decision_store:
+            _decision_store.clear()
+        if _signal_controller:
+            _signal_controller._current_phase_is_emergency = False
+            _signal_controller._emergency_preemption = False
+            if hasattr(_signal_controller, "_emergency_preemption_latched"):
+                _signal_controller._emergency_preemption_latched = False
+        if _pipeline:
+            for rid, src in _active_sources.items():
+                _pipeline.video_paths[rid] = src["path"]
+            _pipeline.start()
+            running = bool(getattr(_pipeline, "is_running", False))
+            set_runtime_status("RUNNING" if running else "ERROR", None if running else "Pipeline failed to start")
+            _notify_sse()
+            logger.info("[API] VideoPipeline started by /api/start with sources: %s", {r: _active_sources[r]["filename"] for r in _active_sources})
+            return {
+                "status": "started" if running else "error",
+                "runtime_status": _runtime_status,
+                "application_mode": _application_mode,
+                "running": running,
+                "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+            }
+        set_runtime_status("ERROR", "Runtime pipeline is not configured")
+        _notify_sse()
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "runtime_status": "ERROR",
+                "application_mode": _application_mode,
+                "running": False,
+                "detail": "Runtime pipeline is not configured",
+            },
+        )
+
 
 @app.post("/api/stop")
 def stop_analysis():
     logger.info("[API] Received /api/stop command")
-    if _pipeline and _pipeline.is_running:
-        _pipeline.stop()
-        logger.info("[API] VideoPipeline stopped by /api/stop")
-    if _decision_store:
-        _decision_store.clear()
-    if _signal_controller:
-        _signal_controller._current_phase_is_emergency = False
-        _signal_controller._emergency_preemption = False
-    return {"status": "stopped", "running": _pipeline.is_running if _pipeline else False}
+    with _runtime_lock:
+        if _runtime_stop_fn is not None:
+            result = _runtime_stop_fn()
+            _notify_sse()
+            return result
+
+        if _pipeline and getattr(_pipeline, "is_running", False):
+            set_runtime_status("STOPPING", None)
+            _pipeline.stop()
+            logger.info("[API] VideoPipeline stopped by /api/stop")
+        if _decision_store:
+            _decision_store.clear()
+        if _signal_controller:
+            _signal_controller._current_phase_is_emergency = False
+            _signal_controller._emergency_preemption = False
+            if hasattr(_signal_controller, "_emergency_preemption_latched"):
+                _signal_controller._emergency_preemption_latched = False
+        set_runtime_status("STOPPED", None)
+        _notify_sse()
+        return {
+            "status": "stopped",
+            "runtime_status": "STOPPED",
+            "application_mode": _application_mode,
+            "running": bool(getattr(_pipeline, "is_running", False)) if _pipeline else False,
+        }
 
 def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None):
     from schemas.contracts import get_vehicle_category_name, get_emergency_display_name
@@ -521,10 +656,38 @@ def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None):
     return buffer.tobytes() if ret else None
 
 
+def _encode_placeholder_jpeg(road_id: int, message: str) -> Optional[bytes]:
+    import numpy as np
+
+    out_frame = np.zeros((360, 640, 3), dtype=np.uint8)
+    cv2.putText(
+        out_frame,
+        f"ROAD {road_id}",
+        (240, 155),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.9,
+        (220, 220, 220),
+        2,
+        cv2.LINE_AA,
+    )
+    cv2.putText(
+        out_frame,
+        message,
+        (110, 205),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.65,
+        (180, 180, 180),
+        2,
+        cv2.LINE_AA,
+    )
+    ret, buffer = cv2.imencode('.jpg', out_frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+    return buffer.tobytes() if ret else None
+
+
 @app.get("/api/video/{road_id}")
 async def video_feed_road(road_id: int, request: Request):
-    if not _pipeline:
-        return {"error": "Pipeline not injected"}
+    if road_id not in (1, 2, 3, 4):
+        raise HTTPException(status_code=404, detail=f"Invalid road_id {road_id}. Must be 1, 2, 3, or 4.")
 
     async def frame_generator():
         last_frame_seq = None
@@ -533,30 +696,38 @@ async def video_feed_road(road_id: int, request: Request):
             if await request.is_disconnected():
                 break
 
-            # Poll display_seq to detect newly available decoded playback frame
-            frame_seq = getattr(_pipeline, "display_seq", {}).get(road_id, 0)
-            if frame_seq == last_frame_seq:
-                await asyncio.sleep(0.002)
+            pipe = _pipeline
+            is_running = bool(pipe and getattr(pipe, "is_running", False))
+            if not pipe or not is_running:
+                msg = "Starting stream..." if _runtime_status == "STARTING" else "IDLE - Click START ANALYSIS"
+                jpeg_bytes = await asyncio.to_thread(_encode_placeholder_jpeg, road_id, msg)
+                if jpeg_bytes:
+                    yield (b'--frame\r\n'
+                           b'Content-Type: image/jpeg\r\n\r\n' + jpeg_bytes + b'\r\n')
+                last_frame_seq = None
+                await asyncio.sleep(0.25)
                 continue
 
-            frame = getattr(_pipeline, "display_frames", {}).get(road_id)
+            # Poll display_seq to detect newly available decoded playback frame
+            frame_seq = getattr(pipe, "display_seq", {}).get(road_id, 0)
+            if frame_seq == last_frame_seq:
+                await asyncio.sleep(0.005)
+                continue
+
+            frame = getattr(pipe, "display_frames", {}).get(road_id)
             if frame is None:
-                import numpy as np
-                out_frame = np.zeros((480, 640, 3), dtype=np.uint8)
-                cv2.putText(out_frame, f"Road {road_id} - Waiting for stream...", (60, 240),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-                ret, buffer = cv2.imencode('.jpg', out_frame)
-                if ret:
+                jpeg_bytes = await asyncio.to_thread(_encode_placeholder_jpeg, road_id, "Waiting for frame...")
+                if jpeg_bytes:
                     yield (b'--frame\r\n'
-                           b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+                           b'Content-Type: image/jpeg\r\n\r\n' + jpeg_bytes + b'\r\n')
                 await asyncio.sleep(0.1)
                 continue
 
             last_frame_seq = frame_seq
 
-            tracks = getattr(_pipeline, "latest_tracks", {}).get(road_id, [])
-            emergencies = getattr(_pipeline, "latest_emergencies", {}).get(road_id, [])
-            source_res = getattr(_pipeline, "source_resolutions", {}).get(road_id)
+            tracks = getattr(pipe, "latest_tracks", {}).get(road_id, [])
+            emergencies = getattr(pipe, "latest_emergencies", {}).get(road_id, [])
+            source_res = getattr(pipe, "source_resolutions", {}).get(road_id)
 
             jpeg_bytes = await asyncio.to_thread(
                 _draw_and_encode_jpeg, frame, tracks, emergencies, source_res

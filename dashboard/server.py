@@ -1,134 +1,373 @@
 """
 dashboard/server.py
 ===================
-Runner script that starts the UVH-26 traffic system and the FastAPI dashboard.
+Runtime orchestrator and FastAPI entrypoint for the UVH-26 dashboard.
+
+Importing `dashboard.server:app` prepares the FastAPI lifespan without
+auto-starting the four-road video/inference pipeline; analysis starts
+explicitly via `POST /api/start` (START ANALYSIS) and stops cleanly via
+`POST /api/stop` (STOP ANALYSIS) or server shutdown.
 """
 
-import sys
+from contextlib import asynccontextmanager
+import logging
 import os
+import sys
 import threading
 import time
+from typing import Optional
+
+import cv2
 import uvicorn
-import logging
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from control.clock import RealtimeClock, SimulationClock
+from control.clock import RealtimeClock
 from control.decision_store import DecisionStore
-from control.signal_state_machine import SignalStateMachine
-from system_health.health_monitor import HealthMonitor
 from control.main_loop import control_loop
+from control.signal_state_machine import SignalStateMachine
 from control.video_pipeline import VideoPipeline
-from dashboard.api import app, inject_dependencies
+from dashboard.api import (
+    _active_sources,
+    app,
+    inject_dependencies,
+    register_runtime_controller,
+    set_application_mode,
+    set_runtime_status,
+)
+from system_health.health_monitor import HealthMonitor
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Dummy detector for when we don't have real YOLO weights loaded in the dashboard runner
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+_TRAFFIC_ONNX = os.path.join(ROOT_DIR, "weights", "YOLOv11-S", "UVH-26-MV-YOLOv11-S.onnx")
+_EMERGENCY_ONNX = os.path.join(ROOT_DIR, "weights", "emergency", "best.onnx")
+_MODELS_YAML = os.path.join(ROOT_DIR, "configs", "models.yaml")
+_ROADS_YAML = os.path.join(ROOT_DIR, "configs", "roads.yaml")
+
+
 class MockDetector:
-    def detect(self, frame):
+    """Lightweight fallback detector when running in explicit MOCK mode."""
+
+    def detect(self, frame, **kwargs):
         time.sleep(0.01)
         return []
 
-_TRAFFIC_WEIGHTS = os.path.join(
-    os.path.dirname(__file__), "..", "weights", "YOLOv11-S", "UVH-26-MV-YOLOv11-S.pt"
-)
-
 
 def _auto_detect_mode(requested_mode: str) -> str:
-    """If mode is MOCK_ONLY and real weights are present, upgrade to PRODUCTION."""
+    """Upgrade MOCK_ONLY to PRODUCTION automatically when ONNX weights exist."""
     if requested_mode in ("PRODUCTION", "MOCK"):
         return requested_mode
-    # MOCK_ONLY (the env-var default) — check if weights are actually present
-    if os.path.isfile(_TRAFFIC_WEIGHTS):
+    if os.path.isfile(_TRAFFIC_ONNX) and os.path.isfile(_EMERGENCY_ONNX):
         logger.info(
-            "Auto-upgrading UVH_MODE from %s → PRODUCTION (weights found at %s)",
-            requested_mode, _TRAFFIC_WEIGHTS
+            "Auto-upgrading UVH_MODE from %s → PRODUCTION (ONNX weights verified)",
+            requested_mode,
         )
         return "PRODUCTION"
     return requested_mode
 
 
+def resolve_application_mode(requested_mode: Optional[str] = None) -> str:
+    """Resolve human-readable application mode (never UNDEFINED)."""
+    explicit = os.environ.get("UVH_APP_MODE", "").strip().upper()
+    if explicit:
+        return explicit
+    effective = _auto_detect_mode((requested_mode or os.environ.get("UVH_MODE", "MOCK_ONLY")).upper())
+    if effective in ("MOCK", "MOCK_ONLY", "DEMO"):
+        return "DEMO"
+    return "PROTOTYPE"
+
+
+def _resolve_path(path: str) -> str:
+    if os.path.isabs(path):
+        return path
+    return os.path.join(ROOT_DIR, path)
+
+
+def _validate_video_sources(sources: dict) -> dict:
+    """Verify all four configured video sources exist and decode at least one frame."""
+    resolved = {}
+    for rid in (1, 2, 3, 4):
+        src = sources.get(rid)
+        if not src or not src.get("path"):
+            raise FileNotFoundError(f"Road {rid} video source is not configured.")
+        full_path = _resolve_path(src["path"])
+        if not os.path.isfile(full_path):
+            raise FileNotFoundError(f"Road {rid} video file not found: {full_path}")
+        cap = cv2.VideoCapture(full_path)
+        if not cap.isOpened():
+            cap.release()
+            raise RuntimeError(f"Road {rid} video could not be opened by OpenCV: {full_path}")
+        ret, frame = cap.read()
+        cap.release()
+        if not ret or frame is None or frame.size == 0:
+            raise RuntimeError(f"Road {rid} video failed to decode initial frame: {full_path}")
+        resolved[rid] = full_path
+    return resolved
+
+
+class DashboardRuntime:
+    """Manages idle initialization, idempotent start/stop, and clean shutdown."""
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self.clock: Optional[RealtimeClock] = None
+        self.health_monitor: Optional[HealthMonitor] = None
+        self.decision_store: Optional[DecisionStore] = None
+        self.signal_controller: Optional[SignalStateMachine] = None
+        self.pipeline: Optional[VideoPipeline] = None
+        self.control_thread: Optional[threading.Thread] = None
+        self.analytics_logger = None
+        self._detector = None
+        self._detector_mode: Optional[str] = None
+        self._stop_event = threading.Event()
+        self.db_path: Optional[str] = os.environ.get(
+            "DB_PATH", os.path.join(ROOT_DIR, os.environ.get("DATA_DIR", "data"), "analytics.db")
+        )
+
+    def initialize_idle(self) -> None:
+        """Prepare dashboard-level services in STOPPED state without starting inference."""
+        import dashboard.api as api_mod
+
+        with self._lock:
+            set_application_mode(resolve_application_mode())
+            # Preserve pre-injected dependencies if a test harness already wired them
+            if api_mod._clock is not None and api_mod._decision_store is not None:
+                return
+            if self.clock is None:
+                self.clock = RealtimeClock()
+            if self.health_monitor is None:
+                self.health_monitor = HealthMonitor(maxlen=1000)
+            if self.decision_store is None:
+                self.decision_store = DecisionStore(ttl_sec=60.0)
+            if self.signal_controller is None:
+                self.signal_controller = SignalStateMachine(
+                    green_min_sec=15.0,
+                    green_max_sec=15.0,
+                    emergency_max_sec=30.0,
+                    yellow_sec=3.0,
+                    all_red_sec=2.0,
+                    initial_road=1,
+                )
+            inject_dependencies(
+                self.clock,
+                self.health_monitor,
+                self.decision_store,
+                self.signal_controller,
+                self.pipeline,
+            )
+            register_runtime_controller(self.start, self.stop)
+            if not (self.pipeline and self.pipeline.is_running):
+                set_runtime_status("STOPPED", None)
+
+    def _get_or_create_detector(self, mode: str):
+        if mode == "PRODUCTION":
+            if not os.path.isfile(_TRAFFIC_ONNX):
+                raise FileNotFoundError(f"Traffic ONNX model missing: {_TRAFFIC_ONNX}")
+            if not os.path.isfile(_EMERGENCY_ONNX):
+                raise FileNotFoundError(f"Emergency ONNX model missing: {_EMERGENCY_ONNX}")
+            if self._detector is not None and self._detector_mode == "PRODUCTION":
+                return self._detector
+            import yaml
+            from detection.factory import create_detector
+
+            with open(_MODELS_YAML, "r", encoding="utf-8") as f:
+                cfg = yaml.safe_load(f)
+            self._detector = create_detector("dual_inference", cfg)
+            self._detector_mode = "PRODUCTION"
+            return self._detector
+
+        if self._detector is not None and self._detector_mode == mode:
+            return self._detector
+        self._detector = MockDetector()
+        self._detector_mode = mode
+        return self._detector
+
+    def start(self) -> dict:
+        """Validate assets/models and start all four pipelines + control loop idempotently."""
+        with self._lock:
+            if (
+                self.pipeline is not None
+                and self.pipeline.is_running
+                and self.control_thread is not None
+                and self.control_thread.is_alive()
+            ):
+                set_runtime_status("RUNNING", None)
+                return {
+                    "status": "already_running",
+                    "runtime_status": "RUNNING",
+                    "application_mode": resolve_application_mode(),
+                    "running": True,
+                    "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+                }
+
+            set_runtime_status("STARTING", None)
+            requested_mode = os.environ.get("UVH_MODE", "MOCK_ONLY")
+            effective_mode = _auto_detect_mode(requested_mode)
+            app_mode = resolve_application_mode(effective_mode)
+            set_application_mode(app_mode)
+
+            video_paths = _validate_video_sources(_active_sources)
+            detector = self._get_or_create_detector(effective_mode)
+
+            # Ensure any stale previous worker is stopped cleanly before re-creating
+            if self.control_thread is not None and self.control_thread.is_alive():
+                self._stop_event.set()
+                self.control_thread.join(timeout=3.0)
+            if self.pipeline is not None and self.pipeline.is_running:
+                self.pipeline.stop()
+
+            self.clock = RealtimeClock()
+            self.health_monitor = HealthMonitor(maxlen=1000)
+            self.decision_store = DecisionStore(ttl_sec=60.0)
+            self.signal_controller = SignalStateMachine(
+                green_min_sec=15.0,
+                green_max_sec=15.0,
+                emergency_max_sec=30.0,
+                yellow_sec=3.0,
+                all_red_sec=2.0,
+                initial_road=1,
+            )
+
+            if self.db_path and self.analytics_logger is None:
+                os.makedirs(os.path.dirname(os.path.abspath(self.db_path)), exist_ok=True)
+                from analytics.logger import AnalyticsLogger
+
+                self.analytics_logger = AnalyticsLogger(db_path=self.db_path)
+                self.analytics_logger.start()
+
+            self.pipeline = VideoPipeline(
+                video_paths=video_paths,
+                clock=self.clock,
+                decision_store=self.decision_store,
+                health_monitor=self.health_monitor,
+                signal_controller=self.signal_controller,
+                detector=detector,
+                roads_yaml=_ROADS_YAML,
+                mode=effective_mode,
+            )
+            self.pipeline.analytics_logger = self.analytics_logger
+
+            inject_dependencies(
+                self.clock,
+                self.health_monitor,
+                self.decision_store,
+                self.signal_controller,
+                self.pipeline,
+            )
+
+            self._stop_event.clear()
+            self.pipeline.start()
+
+            self.control_thread = threading.Thread(
+                target=control_loop,
+                args=(self.clock, self.decision_store, self.health_monitor, self.signal_controller),
+                kwargs={
+                    "control_loop_hz": 20.0,
+                    "system_running": lambda: not self._stop_event.is_set(),
+                    "analytics_logger": self.analytics_logger,
+                },
+                daemon=True,
+                name="ControlLoop",
+            )
+            self.control_thread.start()
+
+            if not self.pipeline.is_running or not self.control_thread.is_alive():
+                self.stop()
+                raise RuntimeError("Failed to start VideoPipeline and SignalStateMachine control loop.")
+
+            set_runtime_status("RUNNING", None)
+            logger.info("[Server] Four-road runtime started (app_mode=%s, engine_mode=%s)", app_mode, effective_mode)
+            return {
+                "status": "started",
+                "runtime_status": "RUNNING",
+                "application_mode": app_mode,
+                "running": True,
+                "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+            }
+
+    def stop(self) -> dict:
+        """Stop all decoders, inference workers, and control loop cleanly."""
+        with self._lock:
+            was_running = bool(
+                (self.pipeline and self.pipeline.is_running)
+                or (self.control_thread and self.control_thread.is_alive())
+            )
+            if was_running:
+                set_runtime_status("STOPPING", None)
+
+            self._stop_event.set()
+            if self.control_thread is not None and self.control_thread.is_alive():
+                self.control_thread.join(timeout=3.0)
+            self.control_thread = None
+
+            if self.pipeline is not None:
+                if self.pipeline.is_running:
+                    self.pipeline.stop()
+                self.pipeline.display_frames.clear()
+                for rid in list(self.pipeline.display_seq.keys()):
+                    self.pipeline.display_seq[rid] = 0
+                self.pipeline.latest_tracks.clear()
+                self.pipeline.latest_emergencies.clear()
+                for rid in list(self.pipeline.ai_fps_rates.keys()):
+                    self.pipeline.ai_fps_rates[rid] = 0.0
+
+            if self.decision_store is not None:
+                self.decision_store.clear()
+            if self.signal_controller is not None:
+                self.signal_controller._current_phase_is_emergency = False
+                self.signal_controller._emergency_preemption = False
+                if hasattr(self.signal_controller, "_emergency_preemption_latched"):
+                    self.signal_controller._emergency_preemption_latched = False
+
+            set_runtime_status("STOPPED", None)
+            return {
+                "status": "stopped" if was_running else "already_stopped",
+                "runtime_status": "STOPPED",
+                "application_mode": resolve_application_mode(),
+                "running": False,
+            }
+
+    def shutdown(self) -> None:
+        """Release all runtime resources on FastAPI shutdown."""
+        self.stop()
+        with self._lock:
+            if self.analytics_logger is not None:
+                try:
+                    self.analytics_logger.stop()
+                except Exception:
+                    pass
+                self.analytics_logger = None
+
+
+runtime_manager = DashboardRuntime()
+
+
+@asynccontextmanager
+async def _dashboard_lifespan(_app):
+    runtime_manager.initialize_idle()
+    try:
+        yield
+    finally:
+        runtime_manager.shutdown()
+
+
+app.router.lifespan_context = _dashboard_lifespan
+
+
 def start_system(mode="MOCK_ONLY", db_path=None):
-    """Initialize core traffic control components."""
-    mode = _auto_detect_mode(mode)
-    clock = RealtimeClock()
-    decision_store = DecisionStore(ttl_sec=60.0)
-    health_monitor = HealthMonitor(maxlen=1000)
-    signal_controller = SignalStateMachine(
-        green_min_sec=15.0,
-        green_max_sec=15.0,
-        emergency_max_sec=30.0,
-        yellow_sec=3.0,
-        all_red_sec=2.0,
-        initial_road=1
-    )
-    
-    analytics_logger = None
-    if db_path:
-        os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
-        from analytics.logger import AnalyticsLogger
-        analytics_logger = AnalyticsLogger(db_path=db_path)
-        analytics_logger.start()
+    """Backward-compatible helper to start the full system immediately."""
+    os.environ["UVH_MODE"] = mode
+    if db_path is not None:
+        runtime_manager.db_path = db_path
+    runtime_manager.initialize_idle()
+    runtime_manager.start()
+    return runtime_manager.pipeline, runtime_manager.control_thread
 
-    if mode == "PRODUCTION":
-        import yaml
-        from detection.factory import create_detector
-        with open(os.path.join(os.path.dirname(__file__), "..", "configs", "models.yaml")) as f:
-            cfg = yaml.safe_load(f)
-        detector = create_detector('dual_inference', cfg)
-    else:
-        detector = MockDetector()
-
-    pipeline = VideoPipeline(
-        video_paths={1: "uploads/road1.mp4", 2: "uploads/road2.mp4", 3: "uploads/road3.mp4", 4: "uploads/road4.mp4"},
-        clock=clock,
-        decision_store=decision_store,
-        health_monitor=health_monitor,
-        signal_controller=signal_controller,
-        detector=detector,
-        roads_yaml=os.path.join(os.path.dirname(__file__), "..", "configs", "roads.yaml"),
-        mode=mode
-    )
-    pipeline.analytics_logger = analytics_logger
-
-    # Inject instances into dashboard API
-    inject_dependencies(clock, health_monitor, decision_store, signal_controller, pipeline)
-
-    # Start VideoPipeline immediately — RC-1 fix.
-    # Previously this was gated behind /api/start, so the pipeline was never
-    # running, causing OFFLINE mode (no frames → camera_timeout → OFFLINE).
-    pipeline.start()
-    logger.info("[Server] VideoPipeline started (mode=%s)", mode)
-
-    # Start Control Loop in background
-    control_thread = threading.Thread(
-        target=control_loop,
-        args=(clock, decision_store, health_monitor, signal_controller),
-        kwargs={
-            "control_loop_hz": 20.0,
-            "system_running": lambda: True,
-            "analytics_logger": analytics_logger
-        },
-        daemon=True,
-        name="ControlLoop"
-    )
-    control_thread.start()
-
-    return pipeline, control_thread
 
 if __name__ == "__main__":
-    mode = os.environ.get("UVH_MODE", "MOCK_ONLY")
-    db_path = os.environ.get("DB_PATH", os.path.join(os.environ.get("DATA_DIR", "data"), "analytics.db"))
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
-
-    logger.info("Starting UVH-26 Core System...")
-    pipeline, control_thread = start_system(mode=mode, db_path=db_path)
-
     logger.info(f"Starting Dashboard Server on http://{host}:{port}")
-    try:
-        uvicorn.run(app, host=host, port=port)
-    finally:
-        if getattr(pipeline, "analytics_logger", None):
-            pipeline.analytics_logger.stop()
+    uvicorn.run(app, host=host, port=port)

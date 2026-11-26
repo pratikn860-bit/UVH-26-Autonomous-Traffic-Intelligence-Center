@@ -111,14 +111,25 @@ Step 7A identified that `best.onnx` occasionally emits full-frame Police Vehicle
    ```powershell
    python -m pytest tests -q
    ```
-4. **Start the Dashboard & Four-Road Pipeline:**
+4. **Start the Dashboard Server (Recommended `python -m uvicorn` workflow):**
    ```powershell
    $env:UVH26_IMMEDIATE_EMERGENCY_PUBLICATION="true"
    $env:UVH26_EMERGENCY_CANDIDATE_BURST="true"
-   $env:UVH_MODE="PRODUCTION"
-   python dashboard/server.py
+   python -m uvicorn dashboard.server:app --host 127.0.0.1 --port 8000
    ```
-   Open `http://127.0.0.1:8000` (API state: `/api/state`, live SSE: `/api/stream`).
+   Or on Windows PowerShell, use the helper script (verifies Python, assets, and port availability):
+   ```powershell
+   .\run_dashboard.ps1
+   ```
+5. **Operate the Live Dashboard in Browser (`http://127.0.0.1:8000`):**
+   - **Initial State (`STOPPED`):** Server starts idle in `PROTOTYPE · STOPPED` (`0/4 STREAMS IDLE`, `SIGNAL FSM: STANDBY`) without auto-starting inference.
+   - **Start Four-Road Analysis:** Click **▶ START ANALYSIS** (`POST /api/start`) to validate all 4 video feeds and ONNX weights, start all 4 road decoders, Traffic YOLOv11-S + Emergency-V1 inference, tracking, `SignalStateMachine`, live MJPEG tiles (`/api/video/1`–`4`), and `/api/stream` SSE telemetry (`PROTOTYPE · RUNNING`, `4/4 LIVE STREAMS (TRUE 1×)`).
+   - **Stop & Restart:** Click **■ STOP ANALYSIS** (`POST /api/stop`) to stop decoders, inference, and control loop cleanly (`PROTOTYPE · STOPPED`), then click **▶ START ANALYSIS** again at any time without restarting Uvicorn.
+
+### Troubleshooting
+- **Missing video/model assets:** Run `python scripts/verify_assets.py` and consult [ASSET_SETUP.md](ASSET_SETUP.md); `/api/start` returns HTTP `500` with the missing file path if any asset is absent.
+- **Stale global `uvicorn.exe` / wrong Python environment:** Always launch via `python -m uvicorn dashboard.server:app --host 127.0.0.1 --port 8000` (using your verified Python / `.venv` interpreter).
+- **Port `8000` already in use:** Pass `--port 8001` (or `-Port 8001` to `.\run_dashboard.ps1`) or stop the existing process.
 
 ---
 

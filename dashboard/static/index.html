@@ -32,7 +32,7 @@
         <div id="system-mode-banner" class="mode-banner mode-NORMAL">
             <div class="banner-content">
                 <span class="banner-label">SYSTEM MODE:</span>
-                <span class="banner-value" id="system-mode">NORMAL</span>
+                <span class="banner-value" id="system-mode">PROTOTYPE (STOPPED)</span>
             </div>
             <div class="banner-reasons" id="degraded-reasons"></div>
         </div>
@@ -117,25 +117,25 @@
                 <section class="panel video-panel glass-panel">
                     <div class="panel-header">
                         <h2>LIVE 4-WAY JUNCTION CAMERAS</h2>
-                        <span class="badge badge-live">4/4 LIVE STREAMS (TRUE 1×)</span>
+                        <span class="badge" id="live-streams-badge">0/4 STREAMS IDLE</span>
                     </div>
                     <div class="panel-body video-grid-wrapper">
                         <div class="video-grid">
                             <div class="video-container" id="vc-1">
                                 <div class="video-label">ROAD 1 (NORTH)</div>
-                                <img src="/api/video/1" alt="Road 1">
+                                <img id="cam-img-1" src="/api/video/1" alt="Road 1">
                             </div>
                             <div class="video-container" id="vc-2">
                                 <div class="video-label">ROAD 2 (EAST)</div>
-                                <img src="/api/video/2" alt="Road 2">
+                                <img id="cam-img-2" src="/api/video/2" alt="Road 2">
                             </div>
                             <div class="video-container" id="vc-3">
                                 <div class="video-label">ROAD 3 (SOUTH)</div>
-                                <img src="/api/video/3" alt="Road 3">
+                                <img id="cam-img-3" src="/api/video/3" alt="Road 3">
                             </div>
                             <div class="video-container" id="vc-4">
                                 <div class="video-label">ROAD 4 (WEST) — EMERGENCY ARM</div>
-                                <img src="/api/video/4" alt="Road 4">
+                                <img id="cam-img-4" src="/api/video/4" alt="Road 4">
                             </div>
                         </div>
                     </div>
@@ -252,14 +252,14 @@
                     <div class="panel-header"><h2>SYSTEM HEALTH & DEPLOYMENT TELEMETRY</h2></div>
                     <div class="panel-body">
                         <div class="system-health-grid" id="system-health-grid">
-                            <div class="health-item"><span class="h-label">SYSTEM</span><span class="h-val status-pass" id="sh-system">HEALTHY</span></div>
-                            <div class="health-item"><span class="h-label">STREAMS</span><span class="h-val status-pass" id="sh-streams">4/4 Connected</span></div>
-                            <div class="health-item"><span class="h-label">TRAFFIC MODEL</span><span class="h-val status-pass" id="sh-traffic-model">ONLINE (YOLOv11-S)</span></div>
-                            <div class="health-item"><span class="h-label">EMERGENCY MODEL</span><span class="h-val status-pass" id="sh-emergency-model">ONLINE (Emergency-V1)</span></div>
-                            <div class="health-item"><span class="h-label">SORT TRACKING</span><span class="h-val status-pass" id="sh-sort">ACTIVE</span></div>
-                            <div class="health-item"><span class="h-label">SIGNAL FSM</span><span class="h-val status-pass" id="sh-fsm">RUNNING</span></div>
-                            <div class="health-item"><span class="h-label">DECISION ENGINE</span><span class="h-val status-pass" id="sh-decision">RUNNING</span></div>
-                            <div class="health-item"><span class="h-label">DOCKER</span><span class="h-val status-pass" id="sh-docker">HEALTHY</span></div>
+                            <div class="health-item"><span class="h-label">SYSTEM</span><span class="h-val status-warn" id="sh-system">STOPPED</span></div>
+                            <div class="health-item"><span class="h-label">STREAMS</span><span class="h-val status-warn" id="sh-streams">0/4 Idle</span></div>
+                            <div class="health-item"><span class="h-label">TRAFFIC MODEL</span><span class="h-val status-warn" id="sh-traffic-model">STANDBY</span></div>
+                            <div class="health-item"><span class="h-label">EMERGENCY MODEL</span><span class="h-val status-warn" id="sh-emergency-model">STANDBY</span></div>
+                            <div class="health-item"><span class="h-label">SORT TRACKING</span><span class="h-val status-warn" id="sh-sort">STANDBY</span></div>
+                            <div class="health-item"><span class="h-label">SIGNAL FSM</span><span class="h-val status-warn" id="sh-fsm">STANDBY</span></div>
+                            <div class="health-item"><span class="h-label">DECISION ENGINE</span><span class="h-val status-warn" id="sh-decision">STANDBY</span></div>
+                            <div class="health-item"><span class="h-label">DOCKER</span><span class="h-val status-pass" id="sh-docker">LOCAL</span></div>
                         </div>
                         
                         <div class="diagnostic-grid margin-top">
