@@ -5,21 +5,44 @@
 param(
     [string]$BindHost = "127.0.0.1",
     [int]$Port = 8000,
-    [string]$PythonExe = "python"
+    [string]$PythonExe = ""
 )
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $RepoRoot
 
-# 1. Verify Python interpreter
+# 1. Locate and verify configured Python interpreter
+if (-not $PythonExe) {
+    $DefaultVenvPy = Join-Path $env:LOCALAPPDATA "UVH26\venv314\Scripts\python.exe"
+    if (Test-Path $DefaultVenvPy) {
+        $PythonExe = $DefaultVenvPy
+    } else {
+        $PythonExe = "python"
+    }
+}
+
 $pyCmd = Get-Command $PythonExe -ErrorAction SilentlyContinue
-if (-not $pyCmd) {
-    Write-Error "Python interpreter '$PythonExe' not found. Activate your virtual environment or pass -PythonExe."
+if (-not $pyCmd -and -not (Test-Path $PythonExe)) {
+    Write-Error "Python interpreter '$PythonExe' not found. Install venv314 or pass -PythonExe <path>."
     exit 1
 }
 
-# 2. Verify required external video & ONNX model assets
+Write-Host "Using Python: $PythonExe"
+& $PythonExe --version
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to execute Python interpreter '$PythonExe'."
+    exit 1
+}
+
+# 2. Verify dependency availability
+& $PythonExe -m pip check
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Dependency check failed. Run '$PythonExe -m pip install -r requirements-lock.txt'."
+    exit 1
+}
+
+# 3. Verify required external video & ONNX model assets + SHA-256 manifest
 $required = @(
     "uploads/road1.mp4",
     "uploads/road2.mp4",
@@ -35,7 +58,13 @@ foreach ($rel in $required) {
     }
 }
 
-# 3. Check port availability
+& $PythonExe scripts/verify_assets.py
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "External asset verification failed (scripts/verify_assets.py). See ASSET_SETUP.md."
+    exit 1
+}
+
+# 4. Check port availability
 $portInUse = $false
 try {
     $tcp = New-Object System.Net.Sockets.TcpClient
@@ -53,12 +82,20 @@ if ($portInUse) {
     exit 1
 }
 
-# 4. Configure required runtime environment flags
+# 5. Configure required runtime environment flags
 $env:UVH26_IMMEDIATE_EMERGENCY_PUBLICATION = "true"
 $env:UVH26_EMERGENCY_CANDIDATE_BURST = "true"
+if (-not $env:UVH_TRAFFIC_CADENCE) {
+    $env:UVH_TRAFFIC_CADENCE = "4"
+}
 if (-not $env:UVH_APP_MODE) {
     $env:UVH_APP_MODE = "PROTOTYPE"
 }
 
-Write-Host "Starting UVH-26 Dashboard on http://${BindHost}:${Port} (click START ANALYSIS in browser)..."
+Write-Host "============================================================"
+Write-Host "UVH-26 Dashboard URL: http://${BindHost}:${Port}"
+Write-Host "1. Open http://${BindHost}:${Port} in your browser."
+Write-Host "2. Click 'START ANALYSIS' to launch all 4 roads."
+Write-Host "3. Click 'STOP ANALYSIS' to stop processing, or press Ctrl+C to shut down."
+Write-Host "============================================================"
 & $PythonExe -m uvicorn dashboard.server:app --host $BindHost --port $Port

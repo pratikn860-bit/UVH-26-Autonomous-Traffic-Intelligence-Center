@@ -762,6 +762,9 @@ async def video_feed_road(road_id: int, request: Request):
 
     async def frame_generator():
         last_frame_seq = None
+        max_fps = float(os.environ.get("UVH_MJPEG_MAX_FPS", "24.0"))
+        min_frame_interval = (1.0 / max_fps) if max_fps > 0 else 0.0
+        last_sent_ts = 0.0
 
         while True:
             if await request.is_disconnected():
@@ -785,6 +788,12 @@ async def video_feed_road(road_id: int, request: Request):
                 await asyncio.sleep(0.005)
                 continue
 
+            if min_frame_interval > 0.0:
+                since_last = time.monotonic() - last_sent_ts
+                if since_last < min_frame_interval:
+                    await asyncio.sleep(min_frame_interval - since_last)
+                    continue
+
             frame = getattr(pipe, "display_frames", {}).get(road_id)
             if frame is None:
                 jpeg_bytes = await asyncio.to_thread(_encode_placeholder_jpeg, road_id, "Waiting for frame...")
@@ -804,6 +813,7 @@ async def video_feed_road(road_id: int, request: Request):
                 get_cached_encoded_jpeg, pipe, road_id, frame_seq, frame, tracks, emergencies, source_res
             )
             if jpeg_bytes:
+                last_sent_ts = time.monotonic()
                 yield (b'--frame\r\n'
                        b'Content-Type: image/jpeg\r\n\r\n' + jpeg_bytes + b'\r\n')
 
