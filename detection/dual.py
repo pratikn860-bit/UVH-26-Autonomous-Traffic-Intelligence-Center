@@ -12,6 +12,7 @@ Optimizations:
 - Seamless fallback to Ultralytics wrapper when running unit tests with mocks or .pt files
 """
 
+import math
 import os
 import logging
 from collections import defaultdict
@@ -28,6 +29,81 @@ torch.set_num_threads(4)
 logger = logging.getLogger(__name__)
 
 VALID_EMERGENCY_CATEGORY_IDS = (100, 101, 102)
+
+# Maximum permitted Emergency-V1 bounding-box area ratio relative to original frame area.
+# Boxes exceeding 85% (e.g. ~99.5% full-frame false-positive hallucinations) are rejected
+# before candidate-hint activation or downstream tracking. Boundary is inclusive (<= 0.85).
+MAX_EMERGENCY_BOX_AREA_RATIO = 0.85
+
+
+def is_valid_emergency_geometry(det: Any, orig_w: int, orig_h: int) -> bool:
+    """Validate an emergency detection bounding box against native frame dimensions.
+
+    Expects ``det["bbox"]`` in ``[x, y, w, h]`` format mapped to original frame
+    coordinates ``(orig_w, orig_h)``. Clamps coordinates to ``[0, orig_w]`` and
+    ``[0, orig_h]``, updates ``det["bbox"]`` in-place when valid, and rejects
+    malformed, non-finite, zero/negative-area, or oversized (``ratio > 0.85``) boxes.
+    """
+    if (
+        isinstance(orig_w, bool)
+        or isinstance(orig_h, bool)
+        or not isinstance(orig_w, (int, float, np.number))
+        or not isinstance(orig_h, (int, float, np.number))
+    ):
+        return False
+    ow = float(orig_w)
+    oh = float(orig_h)
+    if not (math.isfinite(ow) and math.isfinite(oh)) or ow <= 0.0 or oh <= 0.0:
+        return False
+
+    if not isinstance(det, dict):
+        return False
+    bbox = det.get("bbox")
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return False
+
+    vals: list[float] = []
+    for v in bbox:
+        if isinstance(v, bool) or not isinstance(v, (int, float, np.number)):
+            return False
+        fv = float(v)
+        if not math.isfinite(fv):
+            return False
+        vals.append(fv)
+
+    bx, by, bw, bh = vals
+    if bw <= 0.0 or bh <= 0.0:
+        return False
+
+    x1 = bx
+    y1 = by
+    x2 = bx + bw
+    y2 = by + bh
+    if not (math.isfinite(x2) and math.isfinite(y2)):
+        return False
+
+    # Clamp to native frame bounds before area calculation
+    cx1 = max(0.0, min(ow, x1))
+    cy1 = max(0.0, min(oh, y1))
+    cx2 = max(0.0, min(ow, x2))
+    cy2 = max(0.0, min(oh, y2))
+
+    cw = cx2 - cx1
+    ch = cy2 - cy1
+    if not (math.isfinite(cw) and math.isfinite(ch)) or cw <= 0.0 or ch <= 0.0:
+        return False
+
+    area = cw * ch
+    frame_area = ow * oh
+    if not (math.isfinite(area) and math.isfinite(frame_area)) or frame_area <= 0.0:
+        return False
+
+    box_area_ratio = area / frame_area
+    if not math.isfinite(box_area_ratio) or box_area_ratio > MAX_EMERGENCY_BOX_AREA_RATIO:
+        return False
+
+    det["bbox"] = [cx1, cy1, cw, ch]
+    return True
 
 
 def is_valid_emergency_candidate(det: Any) -> bool:
@@ -358,6 +434,7 @@ class DualInferenceDetector(BaseDetector):
         skip_traffic: bool = False,
     ) -> list:
         """High-performance direct ONNX Runtime execution with shared preprocessing."""
+        orig_h, orig_w = frame.shape[:2]
         blob, scale, r, left, top, rw, rh = self._shared_preprocess(frame)
 
         # 1. Traffic Inference (skipped when skip_traffic=True for asymmetric cadence / burst)
@@ -380,6 +457,13 @@ class DualInferenceDetector(BaseDetector):
                 self.last_emergency_success = True
 
                 for det in raw_dets:
+                    # Apply full-frame geometric guard AFTER native coordinate mapping
+                    # and BEFORE candidate-hint activation or emergency output emission.
+                    if (
+                        det.get("category_id") in VALID_EMERGENCY_CATEGORY_IDS
+                        and not is_valid_emergency_geometry(det, orig_w, orig_h)
+                    ):
+                        continue
                     if is_valid_emergency_candidate(det):
                         if road_id is not None:
                             self._road_high_freq_until[road_id] = cnt + 15
@@ -411,12 +495,17 @@ class DualInferenceDetector(BaseDetector):
         skip_traffic: bool = False,
     ) -> list:
         """Original execution path for mocks and non-ONNX models."""
+        orig_h, orig_w = frame.shape[:2]
         resized, scale = self._resize(frame)
         traffic_dets = []
         if not skip_traffic:
             traffic_dets = self._run_model(
                 self.traffic_model, resized, self.traffic_conf, 0, "uvh26"
             )
+            if scale != 1.0:
+                for d in traffic_dets:
+                    x, y, w, h = d["bbox"]
+                    d["bbox"] = [x / scale, y / scale, w / scale, h / scale]
 
         emergency_dets = []
         if should_run_emergency:
@@ -425,6 +514,14 @@ class DualInferenceDetector(BaseDetector):
                 EMERGENCY_CLASS_OFFSET, "emergency_v1"
             )
             for det in raw_dets:
+                if scale != 1.0:
+                    x, y, w, h = det["bbox"]
+                    det["bbox"] = [x / scale, y / scale, w / scale, h / scale]
+                if (
+                    det.get("category_id") in VALID_EMERGENCY_CATEGORY_IDS
+                    and not is_valid_emergency_geometry(det, orig_w, orig_h)
+                ):
+                    continue
                 if is_valid_emergency_candidate(det):
                     if road_id is not None:
                         self._road_high_freq_until[road_id] = cnt + 15
@@ -438,11 +535,6 @@ class DualInferenceDetector(BaseDetector):
                     "[EmergencyModel] Road %s frame=%d: %d emergency detections (conf >= %.2f)",
                     road_id, cnt, len(emergency_dets), self.emergency_conf
                 )
-
-        if scale != 1.0:
-            for d in traffic_dets + emergency_dets:
-                x, y, w, h = d["bbox"]
-                d["bbox"] = [x / scale, y / scale, w / scale, h / scale]
 
         if traffic_dets and emergency_dets:
             traffic_dets = self._suppress_duplicates(traffic_dets, emergency_dets)

@@ -1,0 +1,210 @@
+{
+  "trial_id": "live_e2e_01",
+  "condition": "step10_live_e2e",
+  "port": 52378,
+  "port_closed_after_shutdown": true,
+  "status": "TIMEOUT",
+  "loop1_confirmed": false,
+  "confirm_epoch": null,
+  "milestones": {
+    "T0_ns": 2995878763900,
+    "T0A_RAW_ns": 2994226718300,
+    "T0A_VALID_ns": 2994226718300,
+    "T1_ns": 2997478098800,
+    "T2_ns": null,
+    "T3_ns": null,
+    "T4_ns": null,
+    "T5_YELLOW_ns": 3008518939600,
+    "T5_YELLOW_via": "green_to_yellow",
+    "T5_ALL_RED_ns": null,
+    "T5_GREEN_ns": null,
+    "T_CLEARED_ns": null,
+    "T_RECOVERY_ns": null
+  },
+  "meta": {
+    "T0A_RAW": {
+      "confidence": 0.1786,
+      "category_id": 102,
+      "frame": 340,
+      "epoch": 1
+    },
+    "T0A_VALID": {
+      "confidence": 0.1786,
+      "category_id": 102,
+      "frame": 340,
+      "epoch": 1
+    },
+    "T0": {
+      "epoch": 1,
+      "frame": 440
+    },
+    "T1": {
+      "category_id": 100,
+      "confidence": 0.6011,
+      "frame": 535,
+      "epoch": 1
+    }
+  },
+  "latencies_ms": {
+    "T0_to_T0A_RAW": -1652.046,
+    "T0_to_T0A_VALID": -1652.046,
+    "T0_to_T1": 1599.335,
+    "T0_to_T2": null,
+    "T0_to_T3": null,
+    "T0_to_T4": null,
+    "T3_to_T4": null,
+    "T0_to_T5": 12640.176,
+    "T2_to_T3": null,
+    "T2_to_T4": null
+  },
+  "road1_audit": {
+    "raw_ge_015": 74,
+    "valid_after_guard": 8,
+    "confirmed": 0,
+    "preemption_reqs": 0,
+    "yellow_inits": 0
+  },
+  "safety": {
+    "direct_green_to_green": 0,
+    "conflicting_greens": 0,
+    "yellow_durations_s": [
+      3.012,
+      3.018
+    ],
+    "all_red_durations_s": [
+      2.047,
+      2.032
+    ],
+    "min_yellow_s": 3.012,
+    "min_all_red_s": 2.032,
+    "transitions": [
+      {
+        "mono_ns": 2988448744700,
+        "from": "GREEN",
+        "to": "YELLOW",
+        "prev_active_road": 1,
+        "active_road": null,
+        "next_road": null,
+        "prev_phase_dur_s": 0.588,
+        "is_emergency_phase": false
+      },
+      {
+        "mono_ns": 2991460075700,
+        "from": "YELLOW",
+        "to": "ALL_RED_CLEARANCE",
+        "prev_active_road": null,
+        "active_road": null,
+        "next_road": 2,
+        "prev_phase_dur_s": 3.012,
+        "is_emergency_phase": false
+      },
+      {
+        "mono_ns": 2993507156600,
+        "from": "ALL_RED_CLEARANCE",
+        "to": "GREEN",
+        "prev_active_road": null,
+        "active_road": 2,
+        "next_road": null,
+        "prev_phase_dur_s": 2.047,
+        "is_emergency_phase": false
+      },
+      {
+        "mono_ns": 3008518939600,
+        "from": "GREEN",
+        "to": "YELLOW",
+        "prev_active_road": 2,
+        "active_road": null,
+        "next_road": 4,
+        "prev_phase_dur_s": 15.012,
+        "is_emergency_phase": false
+      },
+      {
+        "mono_ns": 3011537044200,
+        "from": "YELLOW",
+        "to": "ALL_RED_CLEARANCE",
+        "prev_active_road": null,
+        "active_road": null,
+        "next_road": 1,
+        "prev_phase_dur_s": 3.018,
+        "is_emergency_phase": false
+      },
+      {
+        "mono_ns": 3013569584400,
+        "from": "ALL_RED_CLEARANCE",
+        "to": "GREEN",
+        "prev_active_road": null,
+        "active_road": 1,
+        "next_road": null,
+        "prev_phase_dur_s": 2.032,
+        "is_emergency_phase": false
+      }
+    ]
+  },
+  "pipeline_road_stats": {
+    "decoded_frame_counts": {
+      "1": 799,
+      "2": 1149,
+      "3": 955,
+      "4": 1915
+    },
+    "playback_epochs": {
+      "1": 3,
+      "2": 1,
+      "3": 3,
+      "4": 4
+    },
+    "ai_counts": null
+  },
+  "api_state_count": 31,
+  "last_api_state_roads": [
+    {
+      "road_id": 4,
+      "count": 0,
+      "pce_load": 0.0,
+      "density": 0.0,
+      "queue_length": 0,
+      "avg_waiting_time": 0.0,
+      "velocity_avg": 0.0,
+      "congestion_level": 0.0,
+      "road_load_score": 0.0,
+      "signal_state": "UNKNOWN"
+    },
+    {
+      "road_id": 3,
+      "count": 0,
+      "pce_load": 0.0,
+      "density": 0.0,
+      "queue_length": 0,
+      "avg_waiting_time": 0.0,
+      "velocity_avg": 0.0,
+      "congestion_level": 0.0,
+      "road_load_score": 0.0,
+      "signal_state": "UNKNOWN"
+    },
+    {
+      "road_id": 2,
+      "count": 0,
+      "pce_load": 0.0,
+      "density": 0.0,
+      "queue_length": 0,
+      "avg_waiting_time": 0.0,
+      "velocity_avg": 0.0,
+      "congestion_level": 0.0,
+      "road_load_score": 0.0,
+      "signal_state": "UNKNOWN"
+    },
+    {
+      "road_id": 1,
+      "count": 0,
+      "pce_load": 0.0,
+      "density": 0.0,
+      "queue_length": 0,
+      "avg_waiting_time": 0.0,
+      "velocity_avg": 0.0,
+      "congestion_level": 0.0,
+      "road_load_score": 0.0,
+      "signal_state": "UNKNOWN"
+    }
+  ],
+  "sse_payloads_received": []
+}

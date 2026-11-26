@@ -1,0 +1,37 @@
+{
+  "branch": "feature/step10-complete-working-project",
+  "base_commit": "9633bff",
+  "release_gate_decision": "HOLD_MERGE_AND_HOLD_V1_1_0_TAG",
+  "production_files_modified": ["detection/dual.py"],
+  "step10_guard_suite": {
+    "file": "tests/test_step10_fullframe_guard.py",
+    "collected": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 5.06,
+    "exit_code": 0
+  },
+  "step6a_6b_ab_suites": {
+    "collected": 44,
+    "passed": 44,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 10.94,
+    "exit_code": 0
+  },
+  "full_regression": {
+    "command": "python -m pytest tests -q",
+    "collected": 377,
+    "passed": 377,
+    "failed": 0,
+    "skipped": 0,
+    "duration_sec": 35.51,
+    "exit_code": 0
+  },
+  "asset_verification": {
+    "command": "python scripts/verify_assets.py",
+    "exit_code": 0,
+    "verified_assets": 7
+  }
+}

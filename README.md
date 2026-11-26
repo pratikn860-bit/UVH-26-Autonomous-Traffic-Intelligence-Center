@@ -9,179 +9,120 @@ tags:
   - damo-yolo
   - pytorch
   - urban-traffic
+  - emergency-preemption
 datasets:
   - UVH-26
 pipeline_tag: object-detection
-pretty_name: UVH-26
+pretty_name: UVH-26 Autonomous Traffic Intelligence Center
 ---
 
-<div align="center">
+# UVH-26 Autonomous Traffic Intelligence Center
 
-  <!-- Banner Image -->
-  <img width="50%" src="banner.png" alt="UVH-26 Banner">
+Real-time four-road traffic monitoring, asymmetric emergency vehicle surveillance, temporal tracking confirmation, and safety-interlocked traffic signal preemption prototype built on the **UVH-26** Indian urban traffic dataset and models (**AIM@IISc**).
 
-  <div align="center">
-    <a href="https://arxiv.org/abs/2511.02563" ><img src="arxiv-logomark-small.svg" height="16" width="11.96" style="display: inline-block; vertical-align: middle; margin: 2px;"> <b style="display: inline-block;"> ArXiv </b></a>  |  
-    <a href="https://huggingface.co/datasets/iisc-aim/UVH-26"><img src="https://huggingface.co/front/assets/huggingface_logo-noborder.svg" height="16" width="16" style="display: inline-block; vertical-align: middle; margin: 2px;"><b style="display: inline-block;"> Dataset </b></a>
-  </div>
-
-  <!-- Performance Graphic -->
-  <img width="95%" src="uvh26_model_perf.png" alt="Performance on UVH-26">
-
-  <p><em>
-    Models trained on UVH-26 deliver up to <b>31.5% higher mAP</b> than COCO-pretrained baselines,
-    demonstrating significant gains in real-world performance for Indian traffic scenarios.
-  </em></p>
-
-</div>
-
-# UVH-26 Vehicle Detection Models — AIM@IISc
-
-High-quality object detection models built for **Indian road traffic** — where vehicle appearance, traffic density, and scene complexity differ significantly from Western datasets like COCO.
-
-These models are trained on the **UVH-26 dataset**, featuring:
-
-- 14 road-relevant vehicle categories
-- Real urban environments across India
-- Diverse viewpoints, lighting, occlusion & density variations
-- Multi-user labeled data with consensus filtering (MV / ST variants)
-
-We currently release **six SOTA detector variants** trained on the dataset:
-
-| Model Family  | Sizes | Strengths                                               |
-| ------------- | ----- | ------------------------------------------------------- |
-| **YOLOv11**   | S, X  | Fast + lightweight deployment                           |
-| **RT-DETRv2** | S, X  | High-accuracy, transformer-based real-time detection    |
-| **DAMO-YOLO** | T, L  | Efficient architectures, strong large-scale performance |
-
-> Designed for Indian mobility — adaptable to real city surveillance, roadside cameras, safety monitoring, and ITS applications.
-
-Model Dataset -> [https://huggingface.co/datasets/iisc-aim/UVH-26](https://huggingface.co/datasets/iisc-aim/UVH-26)
+> [!WARNING]
+> **Prototype Scope Disclaimer:** This is a **prerecorded-video software prototype** (`uploads/road1.mp4`–`road4.mp4` on CPU ONNX Runtime). It has **not** been certified for direct physical control of real-world traffic signals. Hardware-in-the-loop testing, live-camera integration, independent safety validation, and regulatory certification would be required before any real-world deployment.
 
 ---
 
-## Attribution
+## 1. Overview & Key Capabilities
 
-More technical details about the dataset and models are available in our [Technical Report available on arXiv](https://arxiv.org/abs/2511.02563). 
-If you use these datasets or models, kindly cite the following:
-**The Urban Vision Hackathon Dataset and Models: Towards Image Annotations and Accurate Vision Models for Indian Traffic, Preliminary Dataset Release, UVH-26-v1.0**, 
-Akash Sharma, Chinmay Mhatre, Sankalp Gawali, Ruthvik Bokkasam, Brij Kishore, Vishwajeet Pattanaik, Tarun Rambha, Abdul R. Pinjari, Vijay Kovvali, Anirban Chakraborty, Punit Rathore, Raghu Krishnapuram and Yogesh Simmhan, 
-*Technical Report, Indian Institute of Science*, [arXiv:2511.02563](https://arxiv.org/abs/2511.02563), Nov, 2025.
+- **Four Independent Prerecorded Video Feeds:** Multi-threaded decoding across 4 roads (`road1.mp4` 640×360 @ 25 FPS, `road2.mp4` 3840×2160 @ 50 FPS, `road3.mp4` 360×640 @ 29.94 FPS, `road4.mp4` 480×864 @ 60 FPS) into bounded `LatestFrameBuffer(capacity=2)` queues.
+- **Dual ONNX Inference (`detection/dual.py`):**
+  - **Traffic YOLOv11-S** (`UVH-26-MV-YOLOv11-S.onnx`) at cadence `2` (`skip_traffic=True` during burst).
+  - **Emergency-V1** (`best.onnx`) at cadence `1` (`100`: Ambulance, `101`: Fire Engine, `102`: Police Vehicle).
+- **4-Tier Asymmetric Candidate Scheduler (`control/video_pipeline.py`):** Tier 0 hard starvation ceiling (`1.20s`), Tier 1 emergency candidate burst (up to `3` turns), Tier 2 ordinary starvation (`0.80s`), Tier 3 fair round-robin (cap `2`).
+- **Temporal Tracking (`tracking/emergency_tracker.py`):** `3-of-5` qualifying hits (`confidence >= 0.60`, IoU `> 0.30`), rolling-window aging on sub-threshold (`0.15 <= score < 0.60`) and miss frames, and `10`-miss unconfirmed pruning.
+- **Safety-Interlocked Signal State Machine (`control/signal_state_machine.py`):** Enforces `GREEN -> YELLOW (>= 3.0s) -> ALL-RED (>= 2.0s) -> GREEN`, zero direct `GREEN -> GREEN` transitions, zero conflicting greens, and TTL-protected preemption (`control/decision_store.py`).
+- **FastAPI Dashboard & Push SSE (`dashboard/api.py`, `dashboard/server.py`):** Live `/api/state` snapshots, per-road MJPEG streams, and monotonic-revision check-clear-recheck `/api/stream` SSE push updates.
 
+---
 
-```bibtex
-@techreport{sharma2025uvh26,
-  title        = {Towards Image Annotations and Accurate Vision Models for Indian Traffic, Preliminary Dataset Release, UVH-26-v1.0},
-  author       = {Akash Sharma and Chinmay Mhatre and Sankalp Gawali and Ruthvik Bokkasam and Brij Kishore and Vishwajeet Pattanaik and Tarun Rambha and Abdul R. Pinjari and Vijay Kovvali and Anirban Chakraborty and Punit Rathore and Raghu Krishnapuram and Yogesh Simmhan},
-  institution  = {Indian Institute of Science},
-  type         = {Technical Report},
-  number       = {arXiv:2511.02563},
-  year         = {2025},
-  month        = {November},
-  doi          = {10.48550/arXiv.2511.02563}
-}
+## 2. System Architecture
+
+```text
+Video Decoders (Roads 1–4, independent threads & bounded buffers)
+   │
+   ▼
+Inference Scheduler (4-tier asymmetric scheduler, cadence 1 Emergency / cadence 2 Traffic)
+   │
+   ▼
+Traffic/Emergency Detection (YOLOv11-S + Emergency-V1 ONNX, geometric guard)
+   │
+   ▼
+Tracking (SORT vehicle tracking + EmergencyTracker 3-of-5 sliding window)
+   │
+   ▼
+EmergencyManager (veto override on valid APPROACHING >= 0.60)
+   │
+   ▼
+DecisionStore (TTL handoff protection + cross-thread call_soon_threadsafe SSE push)
+   │
+   ▼
+SignalStateMachine (YELLOW >= 3.0s, ALL-RED >= 2.0s)  ──►  Dashboard & SSE (/api/stream, /api/state)
 ```
 
 ---
 
-### Repository Structure
+## 3. Full-Frame Emergency Bounding-Box Guard (`detection/dual.py`)
 
-- **LICENSE** – Apache-2.0 license
-- **uvh_classes.txt** – 14 object classes (one per line)
-- **configs/** – Model configuration files
-  - `yolo11_s.yaml`
-  - `yolo11_x.yaml`
-  - `rtdetr_s.yaml`
-  - `rtdetr_x.yaml`
-  - `damo_yolo_t.yaml`
-  - `damo_yolo_l.yaml`
-- **weights/** – Trained model weights
-
-  > **Naming convention**
-  >
-  > - `MV` → Majority Voting
-  > - `ST` → STAPLE (expected future update)
-
-  - **YOLOv11-S/**
-    - `UVH-26-MV-YOLOv11-S.pt`
-    - (ST version coming soon)
-  - **YOLOv11-X/**
-    - `UVH-26-MV-YOLOv11-X.pt`
-    - (ST version coming soon)
-  - **RT-DETRv2-S/**
-    - `UVH-26-MV-RT-DETRv2-S.pth`
-    - (ST version coming soon)
-  - **RT-DETRv2-X/**
-    - `UVH-26-MV-RT-DETRv2-X.pth`
-    - (ST version coming soon)
-  - **DAMO-YOLO-T/**
-    - `UVH-26-MV-DAMO-YOLO-T.pth`
-    - (ST version coming soon)
-  - **DAMO-YOLO-L/**
-    - `UVH-26-MV-DAMO-YOLO-L.pth`
-    - (ST version coming soon)
+Step 7A identified that `best.onnx` occasionally emits full-frame Police Vehicle (`cat=102`) false positives on `uploads/road1.mp4` (`~99.5%–99.7%` of native frame area). Step 10 added `MAX_EMERGENCY_BOX_AREA_RATIO = 0.85` (`is_valid_emergency_geometry`) after native coordinate mapping/clamping and **before** candidate-hint activation (`_road_high_freq_until`) or downstream Emergency-V1 output:
+- Rejects non-finite (`NaN`/`inf`), zero/negative area, invalid frame dimensions, and oversized emergency boxes (`area_ratio > 0.85`); leaves normal Traffic YOLO untouched.
+- **Tested Road 1 outcome:** Rejects `375/375` `>=0.15` (`23/23` `>=0.60`) oversized false boxes on `road1.mp4`, yielding **`0` false confirmations / preemption requests / `YELLOW` initiations**.
+- **Important empirical limitation:** On `road4.mp4` (`480x864` vertical frame), genuine close-up ambulance frames `470..524` reach `area_ratio = 0.8529..0.9823` and were also rejected by `0.85`, reducing Road 4 live Loop-1 confirmation from `5/5` (`9633bff`) to `0/5` (`0.85`). This does **not** guarantee zero false positives on arbitrary traffic video; empirical separation (`Road 4 max = 0.9823` vs `Road 1 min >=0.60 = 0.9957`) indicates `0.985–0.99` is needed in a future approved threshold adjustment.
 
 ---
 
-### Note — Future Releases
+## 4. Benchmark & Verification Summary
 
-STAPLE (`ST`) variants for all models will be released soon in a follow-up version.
+### Step 7 Pre-Step 10 Historical Benchmark Results (`6e63d08`, Mode B)
+- **Loop-1 Confirmation:** `10/10` (`100%`) `optimized_on` vs `3/10` (`30%`) `control_off` (and `0/10` in Step 3 pre-Step 5 baseline).
+- **Median `T0 -> T2` Confirmation:** `935.5 ms` (`optimized_on`) vs `1,688.0 ms` (`control_off` `n=4`, `6/10` timeouts).
+- **Mean `T3 -> T4` SSE Delivery:** `3.10 ms` (`optimized_on`) vs `43.64 ms` (`control_off`).
+- **Safety Qualification:** `0` conflicting `GREEN` phases and `0` false emergency `GREEN` grants across all 20 Step 7 trials; however, `2` false Road 1 `APPROACHING` confirmations in `optimized_on_01`/`02` triggered false preemption requests and initiated `YELLOW` (`_next_road=1`), which were retargeted in-place to Road 4 before `ALL-RED`.
 
-## Model Families
-
-| **Model Family** | **Variants** | **Consensus Versions** | **Format** |
-| ---------------- | ------------ | ---------------------- | ---------- |
-| YOLOv11          | S, X         | ST, MV                 | `.pt`      |
-| RT-DETRv2        | S, X         | ST, MV                 | `.pth`     |
-| DAMO-YOLO        | T, L         | ST, MV                 | `.pth`     |
-
-- **MV (Majority Voting):** Uses strict label agreement for conservative labeling.
-- **ST (STAPLE):** Uses probabilistic label fusion for reduced annotation noise.
-
----
-
-## Classes
-
-The file `uvh_classes.txt` lists all **14 object categories**, one per line:
-
-| ID  | Class Name      | Description                                                                                                                                            |
-| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Hatchback       | Small passenger cars without a protruding rear boot (“dickey”).                                                                                        |
-| 2   | Sedan           | Passenger cars with a low-slung design and a separate protruding rear boot (“dickey”).                                                                 |
-| 3   | SUV             | Car-like vehicles with high ground clearance, a sturdy body, and no protruding boot.                                                                   |
-| 4   | MUV             | Large vehicles with three seating rows, combining passenger and cargo functionality.                                                                   |
-| 5   | Bus             | Large passenger vehicles used for public or private transport, including office shuttles and intercity buses.                                          |
-| 6   | Truck           | Heavy goods carriers with a front cabin and a rear cargo compartment.                                                                                  |
-| 7   | Three-wheeler   | Compact vehicles with one front wheel and two rear wheels, featuring a covered passenger cabin.                                                        |
-| 8   | Two-wheeler     | Motorbikes and scooters for single or double riders. Bounding boxes include both vehicle and rider.                                                    |
-| 9   | LCV             | Lightweight goods carriers used for short- to medium-distance transport.                                                                               |
-| 10  | Mini-bus        | Shorter, compact buses with fewer seats; larger than a Tempo Traveller, often featuring a flat front.                                                  |
-| 11  | Tempo-traveller | Medium-sized passenger vans with tall roofs and side windows; larger than vans but smaller than minibuses, with a protruding front.                    |
-| 12  | Bicycle         | Non-motorized, manually pedalled vehicles including geared, non-geared, women’s, and children’s cycles. Bounding boxes include both vehicle and rider. |
-| 13  | Van             | Medium-sized vehicles for transporting goods or people, typically with a flat front and sliding side doors; smaller than Tempo Travellers.             |
+### Step 10 Empirical Measurements (`feature/step10-complete-working-project`, `MAX_EMERGENCY_BOX_AREA_RATIO = 0.85`)
+- **Road 1 full 383-frame ONNX scan:** `375` oversized `>=0.15` (`23` `>=0.60`) rejected, **`0` false confirmations / preemption requests / `YELLOW`s / `GREEN` grants**.
+- **Road 4 full 606-frame ONNX scan:** `37` qualifying detections accepted (`frames 441..469`, `485..497`, `525..529`, `579`), **`34` `>=0.60` (`36` total) close-up detections in `frames 470..524` (`0.8529..0.9823`) rejected** (`PARTIAL`).
+- **5-Trial Latency Parity (`9633bff` vs Step 10 `0.85`):** `pre_guard` = `5/5` (`100%`) Loop-1 confirmed (with `2` Road 1 `YELLOW`s); `post_guard` = `0/5` (`0%`) confirmed within 25s -> **`DEGRADATION_OBSERVED`**.
+- **Live E2E (`32s`):** `0` Road 1 false confirmations/preemptions, `/api/state` `HTTP 200`, `0` conflicting greens / direct `GREEN->GREEN`, `min YELLOW=3.012s`, `min ALL-RED=2.032s`, clean shutdown; Road 4 preemption **`TIMEOUT`** under `0.85`.
+- **Regression Suite:** See [STEP10_REGRESSION_RESULTS.json](file:///audit/emergency_optimization/STEP10_REGRESSION_RESULTS.json) (`377` collected, `377` passed, `0` failed).
 
 ---
 
-## Training Hyperparameters and Architecture
+## 5. Quickstart (Python 3.14+ / Windows PowerShell & Cross-Platform)
 
-| **Setting**                   | **DAMO-YOLO-S**                  | **DAMO-YOLO-X**                  | **YOLOv11-S**       | **YOLOv11-X**       | **RT-DETRv2-S**                                    | **RT-DETRv2-X**                                    |
-| ----------------------------- | -------------------------------- | -------------------------------- | ------------------- | ------------------- | -------------------------------------------------- | -------------------------------------------------- |
-| **Batch Size**                | 16                               | 16                               | 16                  | 16                  | 16                                                 | 16                                                 |
-| **Best Epoch**                | 47                               | 18                               | 30                  | 13                  | 66                                                 | 68                                                 |
-| **Learning Rate / Optimizer** | 0.01 / SGD                       | 0.01 / SGD                       | auto / AdamW        | auto / AdamW        | 1e-4 / AdamW                                       | 1e-4 / AdamW                                       |
-| **Weight Decay / Momentum**   | 5e-4 / 0.9                       | 5e-4 / 0.9                       | 5e-4 / (0.9, 0.999) | 5e-4 / (0.9, 0.999) | 1e-4 / (0.9, 0.999)                                | 1e-4 / (0.9, 0.999)                                |
-| **LR Policy**                 | Constant                         | Constant                         | Cosine              | Cosine              | Linear                                             | Linear                                             |
-| **Warm-up / No-Aug Phase**    | 5 epochs / 16 epochs             | 5 / 16                           | patience = 150      | patience = 150      | – / 70 epochs                                      | – / 70 epochs                                      |
-| **Augmentation**              | mixup 0.15, shear 2°, rotate 10° | mixup 0.15, shear 2°, rotate 10° | no mosaic/mixup     | no mosaic/mixup     | flip, color-distort, zoom, IoU-crop (to 70 epochs) | flip, color-distort, zoom, IoU-crop (to 70 epochs) |
-| **Backbone**                  | TinyNAS-L20 + GiraffeNeck V2     | TinyNAS-L45 + GiraffeNeck V2     | YOLOv11-S + CSP     | YOLOv11-X + CSP     | PResNet-18 + HybridEnc                             | PResNet-101 + HybridEnc                            |
-
-_All models were trained on the UVH-26 dataset with identical batch sizes and consistent augmentation settings for fair comparison._
+1. **Create virtual environment & install locked dependencies:**
+   ```powershell
+   # Windows PowerShell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements-lock.txt
+   ```
+   ```bash
+   # Linux / macOS
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install -r requirements-lock.txt
+   ```
+2. **Provision external video and model assets** per [ASSET_SETUP.md](ASSET_SETUP.md) and verify SHA-256 hashes:
+   ```powershell
+   python scripts/verify_assets.py
+   ```
+3. **Run the regression test suite:**
+   ```powershell
+   python -m pytest tests -q
+   ```
+4. **Start the Dashboard & Four-Road Pipeline:**
+   ```powershell
+   $env:UVH26_IMMEDIATE_EMERGENCY_PUBLICATION="true"
+   $env:UVH26_EMERGENCY_CANDIDATE_BURST="true"
+   $env:UVH_MODE="PRODUCTION"
+   python dashboard/server.py
+   ```
+   Open `http://127.0.0.1:8000` (API state: `/api/state`, live SSE: `/api/stream`).
 
 ---
 
-## License
+## Attribution & Dataset License (AIM@IISc UVH-26)
 
-- This repository (models, weights, configs) is released under the **Apache License 2.0**.
-- _Note:_ The underlying YOLO-family models (e.g., YOLOv11) from Ultralytics are distributed under the **GNU AGPL v3.0** (or newer) license.
-
----
+Vehicle detection models are built on the **UVH-26 dataset** released by **AIM@IISc** ([arXiv:2511.02563](https://arxiv.org/abs/2511.02563), [Hugging Face Dataset](https://huggingface.co/datasets/iisc-aim/UVH-26)). Licensed under **Apache License 2.0** (Ultralytics YOLO dependencies under **GNU AGPL v3.0**).

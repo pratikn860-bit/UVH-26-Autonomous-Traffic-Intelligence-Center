@@ -1,0 +1,31 @@
+{
+  "constant_name": "MAX_EMERGENCY_BOX_AREA_RATIO",
+  "constant_value": 0.85,
+  "boundary_semantics": "inclusive (box_area_ratio <= 0.85 ACCEPT, > 0.85 REJECT)",
+  "guard_function": "detection.dual.is_valid_emergency_geometry",
+  "unit_test_file": "tests/test_step10_fullframe_guard.py",
+  "boundary_cases_verified": {
+    "99_5_pct": "REJECT",
+    "90_0_pct": "REJECT",
+    "85_1_pct": "REJECT",
+    "85_0_pct_exact": "ACCEPT",
+    "84_9_pct": "ACCEPT",
+    "25_0_pct_ambulance": "ACCEPT",
+    "partially_out_of_frame": "CLAMP_THEN_EVALUATE",
+    "zero_area": "REJECT",
+    "negative_area": "REJECT",
+    "nan_coords": "REJECT",
+    "inf_coords": "REJECT",
+    "invalid_frame_dims": "REJECT",
+    "canonical_classes_100_101_102": "ALL_GUARDED",
+    "traffic_yolo_path_untouched": "PASS"
+  },
+  "empirical_road1_vs_road4_separation": {
+    "road1_ge_060_false_positives_min_area_ratio": 0.9957,
+    "road1_ge_060_false_positives_max_area_ratio": 0.9972,
+    "road4_genuine_ambulance_max_area_ratio": 0.9823,
+    "threshold_085_rejects_closeup_road4_ambulance_frames": true,
+    "road4_rejected_frames_range": "470..484 and 504..524 (34 >=0.60, 36 total)",
+    "status": "PARTIAL"
+  }
+}
