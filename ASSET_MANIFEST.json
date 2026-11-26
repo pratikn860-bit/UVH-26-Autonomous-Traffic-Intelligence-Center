@@ -55,6 +55,15 @@
       "sha256": "d98e94d34030c944f461f339052e5fd04d3a9a267778fc065e6b8986ffc65663",
       "required": true,
       "purpose": "Emergency-V1 ONNX model (classes 100 Ambulance, 101 Fire Engine, 102 Police Vehicle)"
+    },
+    {
+      "path": "weights/emergency/best.pt",
+      "filename": "best.pt",
+      "expected_dir": "weights/emergency",
+      "size_bytes": 19181274,
+      "sha256": "43450bd7999582a4f7a31585625e9ab975734fd0a4ae8cfe904584dd27966d24",
+      "required": true,
+      "purpose": "Emergency-V1 PyTorch checkpoint (required by test_emergency_detector_startup in regression suite and Ultralytics fallback)"
     }
   ]
 }
