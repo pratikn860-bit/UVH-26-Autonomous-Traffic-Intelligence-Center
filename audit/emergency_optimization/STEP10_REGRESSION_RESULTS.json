@@ -1,6 +1,7 @@
 {
   "branch": "feature/step10-complete-working-project",
   "base_commit": "9633bff",
+  "max_emergency_box_area_ratio": 0.99,
   "release_gate_decision": "HOLD_MERGE_AND_HOLD_V1_1_0_TAG",
   "production_files_modified": ["detection/dual.py"],
   "step10_guard_suite": {
@@ -9,15 +10,20 @@
     "passed": 8,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 5.06,
+    "duration_sec": 3.03,
     "exit_code": 0
   },
   "step6a_6b_ab_suites": {
+    "files": [
+      "tests/test_step6a_verification_hardening.py",
+      "tests/test_step6b_integration_hardening.py",
+      "tests/test_step6b_hardening_A_B.py"
+    ],
     "collected": 44,
     "passed": 44,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 10.94,
+    "duration_sec": 9.9,
     "exit_code": 0
   },
   "full_regression": {
@@ -26,7 +32,7 @@
     "passed": 377,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 35.51,
+    "duration_sec": 28.49,
     "exit_code": 0
   },
   "asset_verification": {

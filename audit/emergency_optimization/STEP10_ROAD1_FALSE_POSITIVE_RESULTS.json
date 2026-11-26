@@ -1,25 +1,27 @@
 {
   "road_id": 1,
   "video_path": "uploads/road1.mp4",
-  "total_frames": 383,
+  "max_emergency_box_area_ratio": 0.99,
+  "total_source_frames_scanned": 383,
+  "video_header_frames": 383,
   "fps": 25.0,
   "resolution": [
     640,
     360
   ],
-  "max_emergency_box_area_ratio": 0.85,
-  "raw_detections_ge_015_count": 405,
-  "raw_detections_ge_060_count": 23,
-  "rejected_by_guard_count": 375,
-  "accepted_by_guard_count": 30,
-  "accepted_ge_060_count": 0,
-  "candidate_hint_activations_after_guard": 30,
-  "emergency_tracker_observations": 0,
-  "confirmed_approaching_count": 0,
-  "decision_store_publications_count": 0,
-  "preemption_requests_count": 0,
-  "yellow_initiations_count": 0,
-  "emergency_green_grants_count": 0,
+  "total_raw_onnx_detections": 405,
+  "unique_frames_with_detections": 316,
+  "detections_conf_ge_015": 405,
+  "detections_conf_ge_060": 23,
+  "geometrically_accepted_detections": 125,
+  "geometrically_rejected_detections": 280,
+  "unique_frames_with_accepted_qualifying_ge_060": 0,
+  "candidate_hint_activations_after_guard": 125,
+  "confirmed_emergency_events_3of5": 0,
+  "decision_store_publications": 0,
+  "preemption_requests": 0,
+  "yellow_initiations": 0,
+  "emergency_green_grants": 0,
   "rejected_samples": [
     {
       "frame": 93,
@@ -58,24 +60,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 94,
-      "time_sec": 3.76,
-      "category_id": 100,
-      "confidence": 0.189,
-      "clamped_bbox": [
-        0.0,
-        34.5,
-        637.4,
-        323.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8948,
-      "guard": "REJECT"
-    },
-    {
       "frame": 95,
       "time_sec": 3.8,
       "category_id": 102,
@@ -91,24 +75,6 @@
         360
       ],
       "area_ratio": 0.9966,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 95,
-      "time_sec": 3.8,
-      "category_id": 100,
-      "confidence": 0.1946,
-      "clamped_bbox": [
-        0.0,
-        29.2,
-        637.5,
-        328.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9101,
       "guard": "REJECT"
     },
     {
@@ -130,24 +96,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 96,
-      "time_sec": 3.84,
-      "category_id": 100,
-      "confidence": 0.1916,
-      "clamped_bbox": [
-        0.0,
-        28.2,
-        637.4,
-        329.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9125,
-      "guard": "REJECT"
-    },
-    {
       "frame": 97,
       "time_sec": 3.88,
       "category_id": 102,
@@ -163,24 +111,6 @@
         360
       ],
       "area_ratio": 0.9966,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 97,
-      "time_sec": 3.88,
-      "category_id": 100,
-      "confidence": 0.1627,
-      "clamped_bbox": [
-        0.0,
-        23.4,
-        637.4,
-        334.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9255,
       "guard": "REJECT"
     },
     {
@@ -217,24 +147,6 @@
         360
       ],
       "area_ratio": 0.9969,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 99,
-      "time_sec": 3.96,
-      "category_id": 100,
-      "confidence": 0.1605,
-      "clamped_bbox": [
-        0.0,
-        18.6,
-        637.7,
-        339.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9393,
       "guard": "REJECT"
     },
     {
@@ -1930,24 +1842,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 193,
-      "time_sec": 7.72,
-      "category_id": 100,
-      "confidence": 0.1514,
-      "clamped_bbox": [
-        0.0,
-        0.0,
-        637.8,
-        357.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9896,
-      "guard": "REJECT"
-    },
-    {
       "frame": 194,
       "time_sec": 7.76,
       "category_id": 102,
@@ -1963,24 +1857,6 @@
         360
       ],
       "area_ratio": 0.9966,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 194,
-      "time_sec": 7.76,
-      "category_id": 100,
-      "confidence": 0.2184,
-      "clamped_bbox": [
-        0.0,
-        13.8,
-        637.7,
-        343.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9513,
       "guard": "REJECT"
     },
     {
@@ -2002,24 +1878,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 195,
-      "time_sec": 7.8,
-      "category_id": 100,
-      "confidence": 0.1703,
-      "clamped_bbox": [
-        0.0,
-        13.7,
-        637.4,
-        343.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9516,
-      "guard": "REJECT"
-    },
-    {
       "frame": 196,
       "time_sec": 7.84,
       "category_id": 102,
@@ -2035,24 +1893,6 @@
         360
       ],
       "area_ratio": 0.9962,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 196,
-      "time_sec": 7.84,
-      "category_id": 100,
-      "confidence": 0.1645,
-      "clamped_bbox": [
-        0.0,
-        19.4,
-        637.4,
-        338.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9356,
       "guard": "REJECT"
     },
     {
@@ -2074,24 +1914,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 197,
-      "time_sec": 7.88,
-      "category_id": 100,
-      "confidence": 0.1694,
-      "clamped_bbox": [
-        0.0,
-        21.0,
-        637.5,
-        336.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.931,
-      "guard": "REJECT"
-    },
-    {
       "frame": 198,
       "time_sec": 7.92,
       "category_id": 102,
@@ -2107,24 +1929,6 @@
         360
       ],
       "area_ratio": 0.9966,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 198,
-      "time_sec": 7.92,
-      "category_id": 100,
-      "confidence": 0.1772,
-      "clamped_bbox": [
-        0.0,
-        13.6,
-        637.7,
-        343.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9517,
       "guard": "REJECT"
     },
     {
@@ -2146,24 +1950,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 199,
-      "time_sec": 7.96,
-      "category_id": 100,
-      "confidence": 0.2379,
-      "clamped_bbox": [
-        0.0,
-        23.8,
-        637.8,
-        333.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9236,
-      "guard": "REJECT"
-    },
-    {
       "frame": 200,
       "time_sec": 8.0,
       "category_id": 102,
@@ -2179,24 +1965,6 @@
         360
       ],
       "area_ratio": 0.9964,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 200,
-      "time_sec": 8.0,
-      "category_id": 100,
-      "confidence": 0.2542,
-      "clamped_bbox": [
-        0.0,
-        17.8,
-        637.7,
-        339.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9395,
       "guard": "REJECT"
     },
     {
@@ -2218,24 +1986,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 201,
-      "time_sec": 8.04,
-      "category_id": 100,
-      "confidence": 0.2051,
-      "clamped_bbox": [
-        0.0,
-        8.8,
-        637.5,
-        348.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9641,
-      "guard": "REJECT"
-    },
-    {
       "frame": 202,
       "time_sec": 8.08,
       "category_id": 102,
@@ -2251,24 +2001,6 @@
         360
       ],
       "area_ratio": 0.9961,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 202,
-      "time_sec": 8.08,
-      "category_id": 100,
-      "confidence": 0.2062,
-      "clamped_bbox": [
-        0.0,
-        12.3,
-        637.5,
-        344.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9544,
       "guard": "REJECT"
     },
     {
@@ -2290,24 +2022,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 203,
-      "time_sec": 8.12,
-      "category_id": 100,
-      "confidence": 0.19,
-      "clamped_bbox": [
-        0.0,
-        10.4,
-        637.6,
-        346.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9599,
-      "guard": "REJECT"
-    },
-    {
       "frame": 204,
       "time_sec": 8.16,
       "category_id": 102,
@@ -2323,24 +2037,6 @@
         360
       ],
       "area_ratio": 0.996,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 204,
-      "time_sec": 8.16,
-      "category_id": 100,
-      "confidence": 0.1504,
-      "clamped_bbox": [
-        0.0,
-        17.8,
-        637.5,
-        339.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9397,
       "guard": "REJECT"
     },
     {
@@ -2884,24 +2580,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 234,
-      "time_sec": 9.36,
-      "category_id": 100,
-      "confidence": 0.1744,
-      "clamped_bbox": [
-        0.0,
-        35.7,
-        637.7,
-        322.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8916,
-      "guard": "REJECT"
-    },
-    {
       "frame": 235,
       "time_sec": 9.4,
       "category_id": 102,
@@ -2917,24 +2595,6 @@
         360
       ],
       "area_ratio": 0.9962,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 235,
-      "time_sec": 9.4,
-      "category_id": 100,
-      "confidence": 0.164,
-      "clamped_bbox": [
-        0.0,
-        36.2,
-        637.5,
-        321.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8896,
       "guard": "REJECT"
     },
     {
@@ -2956,24 +2616,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 236,
-      "time_sec": 9.44,
-      "category_id": 100,
-      "confidence": 0.2015,
-      "clamped_bbox": [
-        0.0,
-        40.1,
-        637.5,
-        317.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8786,
-      "guard": "REJECT"
-    },
-    {
       "frame": 237,
       "time_sec": 9.48,
       "category_id": 102,
@@ -2989,42 +2631,6 @@
         360
       ],
       "area_ratio": 0.9959,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 237,
-      "time_sec": 9.48,
-      "category_id": 100,
-      "confidence": 0.1722,
-      "clamped_bbox": [
-        0.0,
-        43.0,
-        637.5,
-        314.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8709,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 238,
-      "time_sec": 9.52,
-      "category_id": 100,
-      "confidence": 0.1884,
-      "clamped_bbox": [
-        0.0,
-        44.9,
-        637.3,
-        312.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8652,
       "guard": "REJECT"
     },
     {
@@ -3064,24 +2670,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 239,
-      "time_sec": 9.56,
-      "category_id": 100,
-      "confidence": 0.1769,
-      "clamped_bbox": [
-        0.0,
-        45.9,
-        637.3,
-        311.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8625,
-      "guard": "REJECT"
-    },
-    {
       "frame": 240,
       "time_sec": 9.6,
       "category_id": 102,
@@ -3097,24 +2685,6 @@
         360
       ],
       "area_ratio": 0.9959,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 240,
-      "time_sec": 9.6,
-      "category_id": 100,
-      "confidence": 0.1529,
-      "clamped_bbox": [
-        0.0,
-        41.7,
-        637.4,
-        316.0
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8742,
       "guard": "REJECT"
     },
     {
@@ -3154,24 +2724,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 242,
-      "time_sec": 9.68,
-      "category_id": 100,
-      "confidence": 0.1545,
-      "clamped_bbox": [
-        0.0,
-        46.0,
-        637.5,
-        311.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8627,
-      "guard": "REJECT"
-    },
-    {
       "frame": 243,
       "time_sec": 9.72,
       "category_id": 102,
@@ -3187,24 +2739,6 @@
         360
       ],
       "area_ratio": 0.9959,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 243,
-      "time_sec": 9.72,
-      "category_id": 100,
-      "confidence": 0.1582,
-      "clamped_bbox": [
-        0.0,
-        44.1,
-        637.5,
-        313.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8679,
       "guard": "REJECT"
     },
     {
@@ -3226,24 +2760,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 244,
-      "time_sec": 9.76,
-      "category_id": 100,
-      "confidence": 0.1579,
-      "clamped_bbox": [
-        0.0,
-        31.8,
-        637.6,
-        325.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9019,
-      "guard": "REJECT"
-    },
-    {
       "frame": 245,
       "time_sec": 9.8,
       "category_id": 102,
@@ -3259,24 +2775,6 @@
         360
       ],
       "area_ratio": 0.9964,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 245,
-      "time_sec": 9.8,
-      "category_id": 100,
-      "confidence": 0.1649,
-      "clamped_bbox": [
-        0.0,
-        27.6,
-        637.7,
-        329.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9131,
       "guard": "REJECT"
     },
     {
@@ -3316,24 +2814,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 247,
-      "time_sec": 9.88,
-      "category_id": 100,
-      "confidence": 0.1698,
-      "clamped_bbox": [
-        0.0,
-        22.5,
-        637.8,
-        335.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9278,
-      "guard": "REJECT"
-    },
-    {
       "frame": 248,
       "time_sec": 9.92,
       "category_id": 102,
@@ -3349,24 +2829,6 @@
         360
       ],
       "area_ratio": 0.9968,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 248,
-      "time_sec": 9.92,
-      "category_id": 100,
-      "confidence": 0.1987,
-      "clamped_bbox": [
-        0.0,
-        24.2,
-        638.0,
-        333.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9233,
       "guard": "REJECT"
     },
     {
@@ -3388,24 +2850,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 249,
-      "time_sec": 9.96,
-      "category_id": 100,
-      "confidence": 0.2344,
-      "clamped_bbox": [
-        0.0,
-        26.1,
-        637.9,
-        331.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9179,
-      "guard": "REJECT"
-    },
-    {
       "frame": 250,
       "time_sec": 10.0,
       "category_id": 102,
@@ -3421,24 +2865,6 @@
         360
       ],
       "area_ratio": 0.9965,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 250,
-      "time_sec": 10.0,
-      "category_id": 100,
-      "confidence": 0.2011,
-      "clamped_bbox": [
-        0.0,
-        24.8,
-        637.9,
-        332.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9218,
       "guard": "REJECT"
     },
     {
@@ -3460,24 +2886,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 251,
-      "time_sec": 10.04,
-      "category_id": 100,
-      "confidence": 0.2527,
-      "clamped_bbox": [
-        0.0,
-        29.3,
-        637.8,
-        328.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9092,
-      "guard": "REJECT"
-    },
-    {
       "frame": 252,
       "time_sec": 10.08,
       "category_id": 102,
@@ -3493,24 +2901,6 @@
         360
       ],
       "area_ratio": 0.9964,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 252,
-      "time_sec": 10.08,
-      "category_id": 100,
-      "confidence": 0.2433,
-      "clamped_bbox": [
-        0.0,
-        28.2,
-        637.8,
-        329.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9122,
       "guard": "REJECT"
     },
     {
@@ -3532,24 +2922,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 253,
-      "time_sec": 10.12,
-      "category_id": 100,
-      "confidence": 0.2757,
-      "clamped_bbox": [
-        0.0,
-        39.1,
-        637.7,
-        318.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8819,
-      "guard": "REJECT"
-    },
-    {
       "frame": 254,
       "time_sec": 10.16,
       "category_id": 102,
@@ -3565,24 +2937,6 @@
         360
       ],
       "area_ratio": 0.9961,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 254,
-      "time_sec": 10.16,
-      "category_id": 100,
-      "confidence": 0.2686,
-      "clamped_bbox": [
-        0.0,
-        37.5,
-        637.7,
-        320.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8868,
       "guard": "REJECT"
     },
     {
@@ -3604,24 +2958,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 255,
-      "time_sec": 10.2,
-      "category_id": 100,
-      "confidence": 0.248,
-      "clamped_bbox": [
-        0.2,
-        37.8,
-        637.5,
-        320.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8856,
-      "guard": "REJECT"
-    },
-    {
       "frame": 256,
       "time_sec": 10.24,
       "category_id": 102,
@@ -3637,24 +2973,6 @@
         360
       ],
       "area_ratio": 0.9962,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 256,
-      "time_sec": 10.24,
-      "category_id": 100,
-      "confidence": 0.2414,
-      "clamped_bbox": [
-        0.2,
-        36.3,
-        637.5,
-        321.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8896,
       "guard": "REJECT"
     },
     {
@@ -3676,24 +2994,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 257,
-      "time_sec": 10.28,
-      "category_id": 100,
-      "confidence": 0.3408,
-      "clamped_bbox": [
-        0.0,
-        36.6,
-        637.4,
-        321.3
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8888,
-      "guard": "REJECT"
-    },
-    {
       "frame": 258,
       "time_sec": 10.32,
       "category_id": 102,
@@ -3709,24 +3009,6 @@
         360
       ],
       "area_ratio": 0.996,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 258,
-      "time_sec": 10.32,
-      "category_id": 100,
-      "confidence": 0.3652,
-      "clamped_bbox": [
-        0.1,
-        36.1,
-        637.3,
-        321.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8903,
       "guard": "REJECT"
     },
     {
@@ -3748,24 +3030,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 259,
-      "time_sec": 10.36,
-      "category_id": 100,
-      "confidence": 0.3303,
-      "clamped_bbox": [
-        0.0,
-        36.5,
-        637.5,
-        321.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8896,
-      "guard": "REJECT"
-    },
-    {
       "frame": 260,
       "time_sec": 10.4,
       "category_id": 102,
@@ -3781,24 +3045,6 @@
         360
       ],
       "area_ratio": 0.9957,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 260,
-      "time_sec": 10.4,
-      "category_id": 100,
-      "confidence": 0.2654,
-      "clamped_bbox": [
-        0.0,
-        35.5,
-        637.3,
-        322.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.892,
       "guard": "REJECT"
     },
     {
@@ -3820,24 +3066,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 261,
-      "time_sec": 10.44,
-      "category_id": 100,
-      "confidence": 0.2576,
-      "clamped_bbox": [
-        0.0,
-        35.2,
-        637.3,
-        322.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8931,
-      "guard": "REJECT"
-    },
-    {
       "frame": 262,
       "time_sec": 10.48,
       "category_id": 102,
@@ -3853,42 +3081,6 @@
         360
       ],
       "area_ratio": 0.9957,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 262,
-      "time_sec": 10.48,
-      "category_id": 100,
-      "confidence": 0.2753,
-      "clamped_bbox": [
-        0.0,
-        35.3,
-        637.3,
-        322.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8928,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 263,
-      "time_sec": 10.52,
-      "category_id": 100,
-      "confidence": 0.3286,
-      "clamped_bbox": [
-        0.0,
-        41.4,
-        637.0,
-        316.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8761,
       "guard": "REJECT"
     },
     {
@@ -3912,24 +3104,6 @@
     {
       "frame": 264,
       "time_sec": 10.56,
-      "category_id": 100,
-      "confidence": 0.2975,
-      "clamped_bbox": [
-        0.0,
-        42.8,
-        637.3,
-        315.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8727,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 264,
-      "time_sec": 10.56,
       "category_id": 102,
       "confidence": 0.2899,
       "clamped_bbox": [
@@ -3943,24 +3117,6 @@
         360
       ],
       "area_ratio": 0.9954,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 265,
-      "time_sec": 10.6,
-      "category_id": 100,
-      "confidence": 0.3303,
-      "clamped_bbox": [
-        0.0,
-        43.7,
-        637.3,
-        314.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.87,
       "guard": "REJECT"
     },
     {
@@ -3982,42 +3138,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 266,
-      "time_sec": 10.64,
-      "category_id": 100,
-      "confidence": 0.3331,
-      "clamped_bbox": [
-        0.0,
-        45.9,
-        637.2,
-        312.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.864,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 267,
-      "time_sec": 10.68,
-      "category_id": 100,
-      "confidence": 0.3286,
-      "clamped_bbox": [
-        0.0,
-        42.7,
-        637.4,
-        315.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8729,
-      "guard": "REJECT"
-    },
-    {
       "frame": 267,
       "time_sec": 10.68,
       "category_id": 102,
@@ -4036,42 +3156,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 268,
-      "time_sec": 10.72,
-      "category_id": 100,
-      "confidence": 0.368,
-      "clamped_bbox": [
-        0.0,
-        43.6,
-        637.4,
-        314.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8706,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 269,
-      "time_sec": 10.76,
-      "category_id": 100,
-      "confidence": 0.2951,
-      "clamped_bbox": [
-        0.3,
-        40.1,
-        637.1,
-        318.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8799,
-      "guard": "REJECT"
-    },
-    {
       "frame": 269,
       "time_sec": 10.76,
       "category_id": 102,
@@ -4087,24 +3171,6 @@
         360
       ],
       "area_ratio": 0.995,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 270,
-      "time_sec": 10.8,
-      "category_id": 100,
-      "confidence": 0.3358,
-      "clamped_bbox": [
-        0.9,
-        37.8,
-        636.4,
-        320.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8854,
       "guard": "REJECT"
     },
     {
@@ -4144,24 +3210,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 271,
-      "time_sec": 10.84,
-      "category_id": 100,
-      "confidence": 0.3143,
-      "clamped_bbox": [
-        0.7,
-        38.3,
-        636.9,
-        320.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8848,
-      "guard": "REJECT"
-    },
-    {
       "frame": 272,
       "time_sec": 10.88,
       "category_id": 102,
@@ -4177,42 +3225,6 @@
         360
       ],
       "area_ratio": 0.9951,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 272,
-      "time_sec": 10.88,
-      "category_id": 100,
-      "confidence": 0.3431,
-      "clamped_bbox": [
-        0.9,
-        37.5,
-        636.9,
-        321.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8875,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 273,
-      "time_sec": 10.92,
-      "category_id": 100,
-      "confidence": 0.353,
-      "clamped_bbox": [
-        1.1,
-        41.0,
-        636.8,
-        317.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.878,
       "guard": "REJECT"
     },
     {
@@ -4236,24 +3248,6 @@
     {
       "frame": 274,
       "time_sec": 10.96,
-      "category_id": 100,
-      "confidence": 0.3385,
-      "clamped_bbox": [
-        0.8,
-        48.6,
-        636.6,
-        310.0
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8566,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 274,
-      "time_sec": 10.96,
       "category_id": 102,
       "confidence": 0.2012,
       "clamped_bbox": [
@@ -4267,24 +3261,6 @@
         360
       ],
       "area_ratio": 0.9949,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 277,
-      "time_sec": 11.08,
-      "category_id": 100,
-      "confidence": 0.3214,
-      "clamped_bbox": [
-        0.8,
-        43.9,
-        637.1,
-        314.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8704,
       "guard": "REJECT"
     },
     {
@@ -4308,24 +3284,6 @@
     {
       "frame": 278,
       "time_sec": 11.12,
-      "category_id": 100,
-      "confidence": 0.2889,
-      "clamped_bbox": [
-        0.3,
-        43.6,
-        637.5,
-        315.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8718,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 278,
-      "time_sec": 11.12,
       "category_id": 102,
       "confidence": 0.2508,
       "clamped_bbox": [
@@ -4339,24 +3297,6 @@
         360
       ],
       "area_ratio": 0.9955,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 279,
-      "time_sec": 11.16,
-      "category_id": 100,
-      "confidence": 0.3003,
-      "clamped_bbox": [
-        0.0,
-        45.3,
-        637.9,
-        313.3
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8675,
       "guard": "REJECT"
     },
     {
@@ -4380,24 +3320,6 @@
     {
       "frame": 280,
       "time_sec": 11.2,
-      "category_id": 100,
-      "confidence": 0.3216,
-      "clamped_bbox": [
-        0.0,
-        48.6,
-        637.8,
-        310.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8588,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 280,
-      "time_sec": 11.2,
       "category_id": 102,
       "confidence": 0.1846,
       "clamped_bbox": [
@@ -4411,24 +3333,6 @@
         360
       ],
       "area_ratio": 0.9956,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 281,
-      "time_sec": 11.24,
-      "category_id": 100,
-      "confidence": 0.2748,
-      "clamped_bbox": [
-        0.0,
-        45.7,
-        637.9,
-        313.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8669,
       "guard": "REJECT"
     },
     {
@@ -4468,24 +3372,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 282,
-      "time_sec": 11.28,
-      "category_id": 100,
-      "confidence": 0.2607,
-      "clamped_bbox": [
-        0.0,
-        44.6,
-        637.9,
-        314.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8699,
-      "guard": "REJECT"
-    },
-    {
       "frame": 283,
       "time_sec": 11.32,
       "category_id": 102,
@@ -4501,42 +3387,6 @@
         360
       ],
       "area_ratio": 0.9957,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 283,
-      "time_sec": 11.32,
-      "category_id": 100,
-      "confidence": 0.2701,
-      "clamped_bbox": [
-        0.1,
-        44.4,
-        637.9,
-        314.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8705,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 284,
-      "time_sec": 11.36,
-      "category_id": 100,
-      "confidence": 0.2975,
-      "clamped_bbox": [
-        0.1,
-        50.2,
-        637.7,
-        308.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8542,
       "guard": "REJECT"
     },
     {
@@ -4576,24 +3426,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 285,
-      "time_sec": 11.4,
-      "category_id": 100,
-      "confidence": 0.2693,
-      "clamped_bbox": [
-        0.1,
-        45.1,
-        637.7,
-        313.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8686,
-      "guard": "REJECT"
-    },
-    {
       "frame": 286,
       "time_sec": 11.44,
       "category_id": 102,
@@ -4609,24 +3441,6 @@
         360
       ],
       "area_ratio": 0.9952,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 286,
-      "time_sec": 11.44,
-      "category_id": 100,
-      "confidence": 0.2804,
-      "clamped_bbox": [
-        0.2,
-        46.3,
-        637.6,
-        312.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8649,
       "guard": "REJECT"
     },
     {
@@ -4648,24 +3462,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 287,
-      "time_sec": 11.48,
-      "category_id": 100,
-      "confidence": 0.2384,
-      "clamped_bbox": [
-        0.2,
-        46.6,
-        637.6,
-        312.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8637,
-      "guard": "REJECT"
-    },
-    {
       "frame": 288,
       "time_sec": 11.52,
       "category_id": 102,
@@ -4681,24 +3477,6 @@
         360
       ],
       "area_ratio": 0.9955,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 288,
-      "time_sec": 11.52,
-      "category_id": 100,
-      "confidence": 0.2191,
-      "clamped_bbox": [
-        0.0,
-        44.3,
-        637.7,
-        314.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8705,
       "guard": "REJECT"
     },
     {
@@ -4720,24 +3498,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 289,
-      "time_sec": 11.56,
-      "category_id": 100,
-      "confidence": 0.2213,
-      "clamped_bbox": [
-        0.0,
-        51.1,
-        637.7,
-        307.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8518,
-      "guard": "REJECT"
-    },
-    {
       "frame": 290,
       "time_sec": 11.6,
       "category_id": 102,
@@ -4753,24 +3513,6 @@
         360
       ],
       "area_ratio": 0.9953,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 290,
-      "time_sec": 11.6,
-      "category_id": 100,
-      "confidence": 0.1774,
-      "clamped_bbox": [
-        0.0,
-        40.9,
-        637.7,
-        317.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.88,
       "guard": "REJECT"
     },
     {
@@ -4792,24 +3534,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 291,
-      "time_sec": 11.64,
-      "category_id": 100,
-      "confidence": 0.2175,
-      "clamped_bbox": [
-        0.0,
-        45.7,
-        637.6,
-        313.0
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8661,
-      "guard": "REJECT"
-    },
-    {
       "frame": 292,
       "time_sec": 11.68,
       "category_id": 102,
@@ -4828,24 +3552,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 292,
-      "time_sec": 11.68,
-      "category_id": 100,
-      "confidence": 0.2254,
-      "clamped_bbox": [
-        0.0,
-        45.8,
-        637.6,
-        312.9
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8658,
-      "guard": "REJECT"
-    },
-    {
       "frame": 293,
       "time_sec": 11.72,
       "category_id": 102,
@@ -4861,24 +3567,6 @@
         360
       ],
       "area_ratio": 0.9951,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 293,
-      "time_sec": 11.72,
-      "category_id": 100,
-      "confidence": 0.1754,
-      "clamped_bbox": [
-        0.0,
-        40.3,
-        637.5,
-        318.3
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8808,
       "guard": "REJECT"
     },
     {
@@ -4918,24 +3606,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 295,
-      "time_sec": 11.8,
-      "category_id": 100,
-      "confidence": 0.1802,
-      "clamped_bbox": [
-        0.0,
-        42.0,
-        637.4,
-        316.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8752,
-      "guard": "REJECT"
-    },
-    {
       "frame": 296,
       "time_sec": 11.84,
       "category_id": 102,
@@ -4951,24 +3621,6 @@
         360
       ],
       "area_ratio": 0.9946,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 296,
-      "time_sec": 11.84,
-      "category_id": 100,
-      "confidence": 0.1635,
-      "clamped_bbox": [
-        0.0,
-        44.7,
-        637.2,
-        313.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8671,
       "guard": "REJECT"
     },
     {
@@ -5854,78 +4506,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 345,
-      "time_sec": 13.8,
-      "category_id": 100,
-      "confidence": 0.1687,
-      "clamped_bbox": [
-        0.0,
-        47.7,
-        637.4,
-        311.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8608,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 346,
-      "time_sec": 13.84,
-      "category_id": 100,
-      "confidence": 0.1721,
-      "clamped_bbox": [
-        0.0,
-        49.3,
-        637.3,
-        309.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8564,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 347,
-      "time_sec": 13.88,
-      "category_id": 100,
-      "confidence": 0.2,
-      "clamped_bbox": [
-        0.0,
-        49.3,
-        637.3,
-        309.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8566,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 348,
-      "time_sec": 13.92,
-      "category_id": 100,
-      "confidence": 0.1675,
-      "clamped_bbox": [
-        0.0,
-        42.2,
-        637.3,
-        317.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8772,
-      "guard": "REJECT"
-    },
-    {
       "frame": 348,
       "time_sec": 13.92,
       "category_id": 102,
@@ -5941,42 +4521,6 @@
         360
       ],
       "area_ratio": 0.9956,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 349,
-      "time_sec": 13.96,
-      "category_id": 100,
-      "confidence": 0.1538,
-      "clamped_bbox": [
-        0.0,
-        46.0,
-        637.2,
-        313.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8669,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 350,
-      "time_sec": 14.0,
-      "category_id": 100,
-      "confidence": 0.1797,
-      "clamped_bbox": [
-        0.0,
-        44.6,
-        637.3,
-        314.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8705,
       "guard": "REJECT"
     },
     {
@@ -5998,24 +4542,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 353,
-      "time_sec": 14.12,
-      "category_id": 100,
-      "confidence": 0.1612,
-      "clamped_bbox": [
-        0.0,
-        45.6,
-        637.2,
-        313.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8678,
-      "guard": "REJECT"
-    },
-    {
       "frame": 354,
       "time_sec": 14.16,
       "category_id": 102,
@@ -6031,60 +4557,6 @@
         360
       ],
       "area_ratio": 0.9956,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 354,
-      "time_sec": 14.16,
-      "category_id": 100,
-      "confidence": 0.1766,
-      "clamped_bbox": [
-        0.0,
-        46.0,
-        637.4,
-        313.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8662,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 355,
-      "time_sec": 14.2,
-      "category_id": 100,
-      "confidence": 0.2156,
-      "clamped_bbox": [
-        0.0,
-        50.0,
-        637.5,
-        308.8
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8545,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 356,
-      "time_sec": 14.24,
-      "category_id": 100,
-      "confidence": 0.2385,
-      "clamped_bbox": [
-        0.0,
-        40.9,
-        637.7,
-        317.7
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8795,
       "guard": "REJECT"
     },
     {
@@ -6124,24 +4596,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 357,
-      "time_sec": 14.28,
-      "category_id": 100,
-      "confidence": 0.1865,
-      "clamped_bbox": [
-        0.0,
-        37.3,
-        637.7,
-        321.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8896,
-      "guard": "REJECT"
-    },
-    {
       "frame": 358,
       "time_sec": 14.32,
       "category_id": 102,
@@ -6157,24 +4611,6 @@
         360
       ],
       "area_ratio": 0.9966,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 358,
-      "time_sec": 14.32,
-      "category_id": 100,
-      "confidence": 0.2116,
-      "clamped_bbox": [
-        0.0,
-        35.3,
-        637.7,
-        323.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8947,
       "guard": "REJECT"
     },
     {
@@ -6196,24 +4632,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 359,
-      "time_sec": 14.36,
-      "category_id": 100,
-      "confidence": 0.1727,
-      "clamped_bbox": [
-        0.0,
-        27.1,
-        637.9,
-        331.5
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9177,
-      "guard": "REJECT"
-    },
-    {
       "frame": 360,
       "time_sec": 14.4,
       "category_id": 102,
@@ -6232,24 +4650,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 360,
-      "time_sec": 14.4,
-      "category_id": 100,
-      "confidence": 0.2699,
-      "clamped_bbox": [
-        0.0,
-        35.0,
-        636.6,
-        323.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8929,
-      "guard": "REJECT"
-    },
-    {
       "frame": 361,
       "time_sec": 14.44,
       "category_id": 102,
@@ -6265,24 +4665,6 @@
         360
       ],
       "area_ratio": 0.9947,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 361,
-      "time_sec": 14.44,
-      "category_id": 100,
-      "confidence": 0.1915,
-      "clamped_bbox": [
-        0.0,
-        32.6,
-        636.1,
-        325.6
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.899,
       "guard": "REJECT"
     },
     {
@@ -6358,24 +4740,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 365,
-      "time_sec": 14.6,
-      "category_id": 100,
-      "confidence": 0.1535,
-      "clamped_bbox": [
-        0.0,
-        27.2,
-        637.6,
-        330.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9135,
-      "guard": "REJECT"
-    },
-    {
       "frame": 366,
       "time_sec": 14.64,
       "category_id": 102,
@@ -6391,24 +4755,6 @@
         360
       ],
       "area_ratio": 0.997,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 366,
-      "time_sec": 14.64,
-      "category_id": 100,
-      "confidence": 0.1949,
-      "clamped_bbox": [
-        0.0,
-        37.9,
-        638.3,
-        319.1
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8842,
       "guard": "REJECT"
     },
     {
@@ -6556,24 +4902,6 @@
       "guard": "REJECT"
     },
     {
-      "frame": 374,
-      "time_sec": 14.96,
-      "category_id": 100,
-      "confidence": 0.1694,
-      "clamped_bbox": [
-        0.4,
-        29.6,
-        638.7,
-        328.0
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.9091,
-      "guard": "REJECT"
-    },
-    {
       "frame": 375,
       "time_sec": 15.0,
       "category_id": 102,
@@ -6589,24 +4917,6 @@
         360
       ],
       "area_ratio": 0.9974,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 375,
-      "time_sec": 15.0,
-      "category_id": 100,
-      "confidence": 0.1524,
-      "clamped_bbox": [
-        0.3,
-        33.1,
-        638.7,
-        324.4
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8992,
       "guard": "REJECT"
     },
     {
@@ -6661,24 +4971,6 @@
         360
       ],
       "area_ratio": 0.9973,
-      "guard": "REJECT"
-    },
-    {
-      "frame": 378,
-      "time_sec": 15.12,
-      "category_id": 100,
-      "confidence": 0.1526,
-      "clamped_bbox": [
-        0.3,
-        38.6,
-        638.8,
-        319.2
-      ],
-      "orig_dims": [
-        640,
-        360
-      ],
-      "area_ratio": 0.8851,
       "guard": "REJECT"
     },
     {
@@ -6774,5 +5066,6 @@
   ],
   "accepted_ge_060_samples": [],
   "confirmed_events": [],
+  "ground_truth_classification": "FALSE_POSITIVE (full-frame cat=102 rejected)",
   "status": "PASS"
 }

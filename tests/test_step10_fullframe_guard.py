@@ -1,8 +1,8 @@
 """
 tests/test_step10_fullframe_guard.py
 ====================================
-Step 10 regression tests for the Emergency-V1 full-frame geometric guard
-(MAX_EMERGENCY_BOX_AREA_RATIO = 0.85) and candidate-scheduling independence.
+Step 10B regression tests for the Emergency-V1 full-frame geometric guard
+(MAX_EMERGENCY_BOX_AREA_RATIO = 0.99) and candidate-scheduling independence.
 """
 from __future__ import annotations
 
@@ -84,29 +84,29 @@ def test_geometry_boundary_cases_all_12():
     h_995 = math.sqrt(0.995) * orig_h
     assert is_valid_emergency_geometry(_det_dict([1.5, 0.0, w_995, h_995]), orig_w, orig_h) is False
 
-    # 90% frame-area box -> REJECT
-    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.90 * orig_w, orig_h]), orig_w, orig_h) is False
+    # 99.1% frame-area box -> REJECT
+    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.991 * orig_w, orig_h]), orig_w, orig_h) is False
 
-    # 85.1% frame-area box -> REJECT
-    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.851 * orig_w, orig_h]), orig_w, orig_h) is False
+    # Exactly 99.0% frame-area box -> ACCEPT (inclusive boundary)
+    assert MAX_EMERGENCY_BOX_AREA_RATIO == 0.99
+    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.99 * orig_w, orig_h]), orig_w, orig_h) is True
 
-    # Exactly 85% frame-area box -> ACCEPT (inclusive boundary)
-    assert MAX_EMERGENCY_BOX_AREA_RATIO == 0.85
-    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.85 * orig_w, orig_h]), orig_w, orig_h) is True
+    # 98.9% frame-area box -> ACCEPT
+    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.989 * orig_w, orig_h]), orig_w, orig_h) is True
 
-    # 84.9% frame-area box -> ACCEPT
-    assert is_valid_emergency_geometry(_det_dict([0.0, 0.0, 0.849 * orig_w, orig_h]), orig_w, orig_h) is True
+    # 98.23% Road 4 close-up peak box (480x864 native frame) -> ACCEPT
+    assert is_valid_emergency_geometry(_det_dict([4.2, 0.0, 471.5, 864.0], category_id=100), 480, 864) is True
 
     # ~25% ambulance box -> ACCEPT
     assert is_valid_emergency_geometry(_det_dict([10.0, 50.0, 320.0, 180.0], category_id=100), orig_w, orig_h) is True
 
     # Partially out-of-frame box: clamp first, then evaluate
-    # Raw box: [-100, 0, 640, 360] -> after clamp [0, 0, 540, 360] -> 540/640 = 0.84375 <= 0.85 -> ACCEPT
-    partial_ok = _det_dict([-100.0, 0.0, 640.0, 360.0])
+    # Raw box: [-20, 0, 650, 360] -> after clamp [0, 0, 630, 360] -> 630/640 = 0.984375 <= 0.99 -> ACCEPT
+    partial_ok = _det_dict([-20.0, 0.0, 650.0, 360.0])
     assert is_valid_emergency_geometry(partial_ok, orig_w, orig_h) is True
-    assert partial_ok["bbox"] == [0.0, 0.0, 540.0, 360.0]
+    assert partial_ok["bbox"] == [0.0, 0.0, 630.0, 360.0]
 
-    # Partially out-of-frame box that still exceeds 85% after clamping -> REJECT
+    # Partially out-of-frame box that still exceeds 99% after clamping -> REJECT
     partial_bad = _det_dict([-20.0, -10.0, 660.0, 370.0])
     assert is_valid_emergency_geometry(partial_bad, orig_w, orig_h) is False
 
@@ -171,9 +171,9 @@ def test_fullframe_rejected_before_high_freq_activation_and_output():
     updating _road_high_freq_until and BEFORE output emission."""
     det = _make_ort_detector(emergency_conf=0.60, cadence=5)
     # On 640x360 frame (max_dim=416): scale=416/640=0.65 -> rw=416, rh=234, r=1.0, left=0, top=91
-    # Full-frame box in letterbox space: cx=208, cy=208, bw=414, bh=232 (>99% area)
+    # Full-frame box in letterbox space: cx=208, cy=208, bw=415.5, bh=233.5 (>99.5% area)
     det.ort_emergency_session.run.return_value = _make_ort_raw_output(
-        208.0, 208.0, 414.0, 232.0, cls_idx=2, conf=0.73, num_classes=3
+        208.0, 208.0, 415.5, 233.5, cls_idx=2, conf=0.73, num_classes=3
     )
 
     frame = np.zeros((360, 640, 3), dtype=np.uint8)
@@ -240,9 +240,9 @@ def test_end_to_end_fullframe_guard_blocks_publication_and_preemption(monkeypatc
         emergency_candidate_burst_enabled=True,
     )
 
-    # Road 1 gets 5 consecutive 99.5%-area full-frame 0.73 Police Vehicle raw ORT detections
+    # Road 1 gets 5 consecutive ~99.6%-area full-frame 0.73 Police Vehicle raw ORT detections
     det.ort_emergency_session.run.return_value = _make_ort_raw_output(
-        208.0, 208.0, 414.0, 232.0, cls_idx=2, conf=0.73, num_classes=3
+        208.0, 208.0, 415.5, 233.5, cls_idx=2, conf=0.73, num_classes=3
     )
     f1 = np.zeros((360, 640, 3), dtype=np.uint8)
     for i in range(5):

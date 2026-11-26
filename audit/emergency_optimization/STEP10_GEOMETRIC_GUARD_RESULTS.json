@@ -1,15 +1,16 @@
 {
   "constant_name": "MAX_EMERGENCY_BOX_AREA_RATIO",
-  "constant_value": 0.85,
-  "boundary_semantics": "inclusive (box_area_ratio <= 0.85 ACCEPT, > 0.85 REJECT)",
+  "constant_value": 0.99,
+  "previous_step10_value": 0.85,
+  "boundary_semantics": "inclusive (box_area_ratio <= 0.99 ACCEPT, > 0.99 REJECT)",
   "guard_function": "detection.dual.is_valid_emergency_geometry",
   "unit_test_file": "tests/test_step10_fullframe_guard.py",
   "boundary_cases_verified": {
     "99_5_pct": "REJECT",
-    "90_0_pct": "REJECT",
-    "85_1_pct": "REJECT",
-    "85_0_pct_exact": "ACCEPT",
-    "84_9_pct": "ACCEPT",
+    "99_1_pct": "REJECT",
+    "99_0_pct_exact": "ACCEPT",
+    "98_9_pct": "ACCEPT",
+    "98_23_pct_road4_closeup_peak": "ACCEPT",
     "25_0_pct_ambulance": "ACCEPT",
     "partially_out_of_frame": "CLAMP_THEN_EVALUATE",
     "zero_area": "REJECT",
@@ -24,8 +25,11 @@
     "road1_ge_060_false_positives_min_area_ratio": 0.9957,
     "road1_ge_060_false_positives_max_area_ratio": 0.9972,
     "road4_genuine_ambulance_max_area_ratio": 0.9823,
-    "threshold_085_rejects_closeup_road4_ambulance_frames": true,
-    "road4_rejected_frames_range": "470..484 and 504..524 (34 >=0.60, 36 total)",
-    "status": "PARTIAL"
+    "separation_margin": 0.0134,
+    "road1_accepted_qualifying_ge_060": 0,
+    "road1_confirmed_events_3of5": 0,
+    "road4_accepted_qualifying_ge_060": 71,
+    "road4_rejected_detections": 0,
+    "status": "PASS"
   }
 }

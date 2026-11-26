@@ -31,9 +31,10 @@ logger = logging.getLogger(__name__)
 VALID_EMERGENCY_CATEGORY_IDS = (100, 101, 102)
 
 # Maximum permitted Emergency-V1 bounding-box area ratio relative to original frame area.
-# Boxes exceeding 85% (e.g. ~99.5% full-frame false-positive hallucinations) are rejected
-# before candidate-hint activation or downstream tracking. Boundary is inclusive (<= 0.85).
-MAX_EMERGENCY_BOX_AREA_RATIO = 0.85
+# Recalibrated to 0.99 in Step 10B based on empirical separation between Road 4
+# close-up ambulance detections (max 0.9823) and Road 1 full-frame false positives
+# (min 0.9957). Boundary is inclusive (<= 0.99 ACCEPT, > 0.99 REJECT).
+MAX_EMERGENCY_BOX_AREA_RATIO = 0.99
 
 
 def is_valid_emergency_geometry(det: Any, orig_w: int, orig_h: int) -> bool:
@@ -42,7 +43,7 @@ def is_valid_emergency_geometry(det: Any, orig_w: int, orig_h: int) -> bool:
     Expects ``det["bbox"]`` in ``[x, y, w, h]`` format mapped to original frame
     coordinates ``(orig_w, orig_h)``. Clamps coordinates to ``[0, orig_w]`` and
     ``[0, orig_h]``, updates ``det["bbox"]`` in-place when valid, and rejects
-    malformed, non-finite, zero/negative-area, or oversized (``ratio > 0.85``) boxes.
+    malformed, non-finite, zero/negative-area, or oversized (``ratio > 0.99``) boxes.
     """
     if (
         isinstance(orig_w, bool)
