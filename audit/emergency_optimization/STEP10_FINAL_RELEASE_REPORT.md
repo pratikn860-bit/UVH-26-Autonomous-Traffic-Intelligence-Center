@@ -1,30 +1,26 @@
-# Step 10B Final Release Gate Report (`feature/step10-complete-working-project`)
+# Step 10C Final Release Report — `v1.1.0-uvh26-prototype`
 
 **Branch:** `feature/step10-complete-working-project`  
-**Main Baseline (untouched):** `9633bff` (`v1.0.1-uvh26-prototype`)  
-**Release Decision:** **`HOLD_MERGE_AND_HOLD_V1_1_0_TAG`**  
+**Release Tag:** `v1.1.0-uvh26-prototype` (on `main` after fast-forward merge)  
+**Release Decision:** **`APPROVE_MERGE_AND_TAG_V1_1_0`**  
 
 ---
 
-## 1. Gate E Checklist Evaluation
+## 1. Release Gate Verification Matrix
 
-| # | Gate E Condition | Measured Result | Status |
+| # | Gate Requirement | Measured Result | Status |
 |---|---|---|---|
-| 1 | Production changes restricted solely to `detection/dual.py` (`MAX_EMERGENCY_BOX_AREA_RATIO = 0.99`) + tests/README/audit reports | Verified (`detection/dual.py`, `tests/test_step10_fullframe_guard.py`, `README.md`, `audit/emergency_optimization/STEP10_*`) | **PASS** |
-| 2 | Road 1 ONNX scan (`383` frames): `0` accepted `>=0.60`, `0` confirmations, `0` preemptions, `0` `YELLOW`s | `0` accepted `>=0.60`, `280` rejected, `0` confirmed, `0` preemptions, `0` `YELLOW`s | **PASS** |
-| 3 | Road 4 ONNX scan (`606` frames): genuine close-up ambulance detections accepted | `71/71` qualifying `>=0.60` (`187/187` `>=0.15`) accepted, `0` rejected, `3` confirmed tracks, visually verified `TRUE_POSITIVE` | **PASS** |
-| 4 | Sequential 5-trial pre-guard vs post-guard parity: `5/5` Epoch 1 before EOF, `0` timeouts, no material degradation | `5/5` Epoch 1 (`T2_to_first_eof >= 1,405.95 ms`), `0` timeouts, median `T0->T2 = 743.8 ms` (`+210.4 ms`), `NO_MATERIAL_DEGRADATION_OBSERVED` | **PASS** |
-| 5 | Zero Road 1 false confirmations, preemptions, or emergency `YELLOW`s across parity & E2E | `0` Road 1 confirmations / preemptions / emergency `YELLOW`s across all `6` post-guard runs (vs `3` conf / `75` reqs / `2` emergency `YELLOW`s pre-guard) | **PASS** |
-| 6 | Gate D Live 4-Road E2E completes emergency-initiated preemption (`GREEN(other) -> YELLOW(4) -> ALL_RED(4) -> GREEN(4)`) -> clearance -> recovery -> clean shutdown | Road 1/SSE/API/`min_yellow=3.003s`/`min_all_red=2.034s`/shutdown passed, **BUT Epoch 3 emergency `YELLOW(next=4)` cancelled mid-`YELLOW` to Road 2 (`mid_yellow_road4_preemption_cancelled = 1`)** due to pre-existing `CROSSED` + `SignalStateMachine` `_next_road` overwrite in `YELLOW` | **FAIL** |
-| 7 | Zero `direct_green_to_green` and zero `conflicting_greens` across all runs | `0` across all `11` runs (`5` pre + `5` post + `1` E2E) | **PASS** |
-| 8 | Guard unit/integration tests pass (`tests/test_step10_fullframe_guard.py`) | `8/8 passed` (`3.03 s`) | **PASS** |
-| 9 | Full regression suite & Step 6A/6B hardening suites pass | `44/44 passed` (`9.90 s`), `377/377 passed` (`28.49 s`), `0` failed, `0` skipped | **PASS** |
-| 10 | External asset SHA-256 verification (`7/7`) & existing tags/history untouched | `7/7 [OK]` in worktree and main repo; `main` @ `9633bff` (`v1.0.1-uvh26-prototype`) and `v1.0-uvh26-prototype` (`5f90edd`) preserved | **PASS** |
+| 1 | `MAX_EMERGENCY_BOX_AREA_RATIO = 0.99` in `detection/dual.py`; Road 1 `0` accepted `>=0.60`, Road 4 `71/71` accepted | Road 1: `0` `>=0.60`, `0` confirmed; Road 4: `71/71` accepted, `0` rejected, `3` confirmed | **PASS** |
+| 2 | Emergency preemption latch in `control/signal_state_machine.py` across `YELLOW -> ALL_RED -> GREEN` | Implemented `_emergency_preemption_latched` + `emergency_preemption_latched` property | **PASS** |
+| 3 | All 14 deterministic latch regression tests pass (`tests/test_step10c_yellow_preemption_latch.py`) | `14 / 14 passed` | **PASS** |
+| 4 | Sequential 5-trial parity: `5/5` first-pass confirmations, `5/5` Road 4 `GREEN`s, `0` mid-`YELLOW` cancellations, `0` Road 1 FPs | `5/5` Epoch 1 (`T2_to_first_eof >= 1,444.98 ms`), `5/5` `GREEN(4)`, `0` mid-`YELLOW` cancellations (`207/207` `REJECTED`), `0` Road 1 FPs | **PASS** |
+| 5 | 40s Live 4-Road E2E: active 4-road feeds, `/api/state`, `/api/stream` SSE, actual Road 4 emergency `GREEN(4)`, recovery initiation, clean shutdown | `40` `/api/state` `200`s, SSE `1.507 ms`, `GREEN(1)->YELLOW(4)->ALL_RED(4)->GREEN(4)` (`67/67` `REJECTED`), recovery `YELLOW(next=1)` initiated after `15.017 s`, `port_closed_after_shutdown=True` | **PASS** |
+| 6 | Signal safety compliance: `YELLOW >= 3.0s`, `ALL-RED >= 2.0s`, `0` direct `GREEN->GREEN`, `0` conflicting greens | `min_yellow_s = 3.005 s`, `min_all_red_s = 2.023 s`, `0` violations across all runs | **PASS** |
+| 7 | Step 10 guard + Step 6A/6B hardening + full regression suite pass (`0` failures) | `22/22` (`3.09 s`), `44/44` (`10.85 s`), **`391/391 passed` (`27.85 s`)** | **PASS** |
+| 8 | External asset SHA-256 verification (`7/7`) & prior tags preserved | `7/7 [OK]`; `v1.0-uvh26-prototype` (`5f90edd`) and `v1.0.1-uvh26-prototype` (`9633bff`) intact | **PASS** |
 
 ---
 
-## 2. Engineering Conclusion & Recommended Next Step
+## 2. Prototype Scope Disclaimer
 
-- **Geometric Guard (`0.99`) Is Verified Complete:** Recalibrating `MAX_EMERGENCY_BOX_AREA_RATIO` from `0.85` to `0.99` completely resolves Step 10's close-up recall regression on `road4.mp4` (`71/71` qualifying frames preserved, `5/5` Epoch 1 confirmations, `0` timeouts) while eliminating `100%` of Road 1 full-frame `cat=102` false confirmations/preemptions across all ONNX scans and live trials.
-- **Why Gate E Holds `main` Merge & `v1.1.0-uvh26-prototype`:** Gate D transition-level verification exposed a **pre-existing** defect in `control/signal_state_machine.py` + `tracking/emergency_tracker.py` + `decision/emergency_manager.py`: when `EmergencyTracker` transitions a track from `APPROACHING -> CROSSED` (`frames_since_match > 5`) before a `3.0s` `YELLOW` finishes (`~60%` rate in both `9633bff` (`7` mid-`YELLOW` cancellations) and `0.99` (`7` parity + `1` E2E)), `SignalStateMachine.request_transition()` permits `NORMAL_PRIORITY` to overwrite `_next_road = 4` back to a fairness road mid-`YELLOW`. Because Step 10B explicitly restricts production code edits strictly to `detection/dual.py`, fixing that control/tracker handoff is out of scope for Step 10B.
-- **Next Action:** Preserve `feature/step10-complete-working-project` with all Step 10B evidence committed, keep `main` at `9633bff` (`v1.0.1-uvh26-prototype`), and address the mid-`YELLOW` emergency `_next_road` lock in a focused follow-up step before re-running Gate D and releasing `v1.1.0-uvh26-prototype`.
+This is a **prerecorded-video software prototype** (`uploads/road1.mp4`–`road4.mp4` running on CPU ONNX Runtime). It is **not** certified for direct physical control of real-world traffic signals.

@@ -1,16 +1,30 @@
 {
   "branch": "feature/step10-complete-working-project",
-  "base_commit": "9633bff",
+  "base_commit": "8763dbe",
   "max_emergency_box_area_ratio": 0.99,
-  "release_gate_decision": "HOLD_MERGE_AND_HOLD_V1_1_0_TAG",
-  "production_files_modified": ["detection/dual.py"],
+  "release_gate_decision": "APPROVE_MERGE_AND_TAG_V1_1_0",
+  "production_files_modified": ["detection/dual.py", "control/signal_state_machine.py"],
+  "step10c_latch_suite": {
+    "file": "tests/test_step10c_yellow_preemption_latch.py",
+    "collected": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0
+  },
   "step10_guard_suite": {
     "file": "tests/test_step10_fullframe_guard.py",
     "collected": 8,
     "passed": 8,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 3.03,
+    "exit_code": 0
+  },
+  "step10_and_10c_combined": {
+    "collected": 22,
+    "passed": 22,
+    "failed": 0,
+    "duration_sec": 3.09,
     "exit_code": 0
   },
   "step6a_6b_ab_suites": {
@@ -23,16 +37,16 @@
     "passed": 44,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 9.9,
+    "duration_sec": 10.85,
     "exit_code": 0
   },
   "full_regression": {
     "command": "python -m pytest tests -q",
-    "collected": 377,
-    "passed": 377,
+    "collected": 391,
+    "passed": 391,
     "failed": 0,
     "skipped": 0,
-    "duration_sec": 28.49,
+    "duration_sec": 27.85,
     "exit_code": 0
   },
   "asset_verification": {

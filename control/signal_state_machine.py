@@ -88,9 +88,10 @@ class SignalStateMachine:
         self._current_phase_is_emergency: bool = False
 
         # Set when OFFLINE is detected
-        self._pending_failsafe:     bool = False
-        self._transition_requested: bool = False
-        self._emergency_preemption: bool = False
+        self._pending_failsafe:            bool = False
+        self._transition_requested:        bool = False
+        self._emergency_preemption:        bool = False
+        self._emergency_preemption_latched: bool = False
 
     # =========================================================================
     # Public API
@@ -105,6 +106,11 @@ class SignalStateMachine:
     def active_road(self) -> Optional[int]:
         """Road ID currently holding green, or None if not in GREEN."""
         return self._active_road if self._state == GREEN else None
+
+    @property
+    def emergency_preemption_latched(self) -> bool:
+        """True while an emergency target is latched across YELLOW -> ALL_RED -> GREEN."""
+        return self._emergency_preemption_latched
 
     def get_phase_start_time(self) -> float:
         return self._phase_start_time
@@ -121,6 +127,20 @@ class SignalStateMachine:
             )
             return False
         if self._state == YELLOW:
+            if self._emergency_preemption_latched:
+                if reason != "EMERGENCY_PREEMPTION":
+                    # Protect latched emergency target from NORMAL_PRIORITY / stale overrides
+                    return False
+                if target_road == self._next_road:
+                    # Idempotent duplicate emergency request: preserve target and clearance timers
+                    return True
+                # Legitimate emergency-to-emergency in-place retargeting (preserves YELLOW start time)
+                self._next_road = target_road
+                return True
+            if reason == "EMERGENCY_PREEMPTION":
+                self._next_road = target_road
+                self._emergency_preemption_latched = True
+                return True
             self._next_road = target_road
             return True
 
@@ -206,8 +226,12 @@ class SignalStateMachine:
                     self._active_road = target
                     self._next_road   = None
                     self._transition_requested = False
-                    # Mark whether the NEW green phase is emergency
-                    self._current_phase_is_emergency = self._emergency_preemption
+                    # Mark whether the NEW green phase is emergency, then release the transition latch
+                    self._current_phase_is_emergency = (
+                        self._emergency_preemption_latched or self._emergency_preemption
+                    )
+                    self._emergency_preemption_latched = False
+                    self._emergency_preemption = False
                     self._enter(GREEN, now)
 
         elif state == FLASHING_RED_FAILSAFE:
@@ -236,6 +260,12 @@ class SignalStateMachine:
         self._state = new_state
         self._phase_start_time = now
 
-        # Reset emergency flag when leaving green
+        # Latch emergency target when entering YELLOW from an emergency preemption,
+        # and reset the pre-YELLOW request flag.
         if new_state == YELLOW:
+            if self._emergency_preemption:
+                self._emergency_preemption_latched = True
+            self._emergency_preemption = False
+        elif new_state == FLASHING_RED_FAILSAFE:
+            self._emergency_preemption_latched = False
             self._emergency_preemption = False
