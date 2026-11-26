@@ -169,6 +169,7 @@ class VideoPipeline:
         dense_scene_threshold: float = 0.8,
         mode: str = "REALTIME_MODE",
         emergency_candidate_burst_enabled: Optional[bool] = None,
+        traffic_cadence: int = 2,
     ):
         self.video_paths = video_paths
         self.clock = clock
@@ -202,6 +203,11 @@ class VideoPipeline:
         self.latest_detections = {}
         self.latest_tracks = {}
         self.latest_emergencies = {}
+        self._traffic_track_cache: Dict[int, dict] = {}
+        self._traffic_cache_seq: Dict[int, int] = {rid: 0 for rid in video_paths}
+        self.traffic_cache_ttl_sec: float = 2.0
+        self.traffic_cadence: int = max(1, int(traffic_cadence))
+        self._last_processed_frame_key: Dict[int, tuple] = {}
 
         # Persistent active emergency set: keyed by track_id.
         # Populated on APPROACHING, cleared on CLEARED.
@@ -299,6 +305,9 @@ class VideoPipeline:
             worker.sort_tracker.reset()
         self._active_emergency_events.clear()
         self._first_emergency_detected_ts.clear()
+        self._traffic_track_cache.clear()
+        self._traffic_cache_seq = {rid: 0 for rid in self.video_paths}
+        self._last_processed_frame_key.clear()
         self.last_emergency_detection_delay_ms = None
         self.latency_stats.clear()
         self.latest_frames.clear()
@@ -715,6 +724,13 @@ class VideoPipeline:
 
                 frame = item["frame"]
                 ts = item["timestamp"]
+                f_idx = item.get("frame_idx")
+                cur_ep = self.playback_epochs.get(rid, 1)
+                frame_key = (cur_ep, f_idx)
+                if f_idx is not None and self._last_processed_frame_key.get(rid) == frame_key:
+                    continue
+                if f_idx is not None:
+                    self._last_processed_frame_key[rid] = frame_key
                 t_decoded = item.get("t_decoded", time.time())
                 t_submitted = item.get("t_submitted", time.time())
 
@@ -728,14 +744,15 @@ class VideoPipeline:
 
                 skip_traffic = False
                 if self._emergency_candidate_burst_enabled:
-                    self._road_turn_counts[rid] = self._road_turn_counts.get(rid, 0) + 1
+                    turn = self._road_turn_counts.get(rid, 0) + 1
+                    self._road_turn_counts[rid] = turn
                     with self._candidate_lock:
-                        is_candidate_turn = (
-                            rid in self._active_emergency_candidate_roads
-                            or self.process_workers[rid].emergency_tracker.has_unconfirmed_tracks()
+                        any_candidate_active = bool(self._active_emergency_candidate_roads) or any(
+                            w.emergency_tracker.has_unconfirmed_tracks()
+                            for w in self.process_workers.values()
                         )
-                    # Emergency-V1 runs every turn (cadence 1); Traffic runs at cadence 2, skipped on candidate bursts
-                    skip_traffic = is_candidate_turn or (self._road_turn_counts[rid] % 2 != 0)
+                    # Emergency-V1 runs every turn (cadence 1); Traffic runs every `traffic_cadence` turns (skipped across all roads during active candidate bursts)
+                    skip_traffic = any_candidate_active or (turn % max(1, self.traffic_cadence) != 0)
 
                 t_inf_start = time.perf_counter()
                 detections = self.process_workers[rid].detect(frame, self.detector, skip_traffic=skip_traffic)
@@ -797,13 +814,29 @@ class VideoPipeline:
                 road_source_fps = self.source_fps.get(rid, 25.0)
                 road_res = self.source_resolutions.get(rid, (frame.shape[1], frame.shape[0]) if hasattr(frame, 'shape') else (1920, 1080))
                 tracks, emergencies = self.process_workers[rid].process_detections(
-                    detections, ts, source_fps=road_source_fps, resolution=road_res
+                    detections, ts, source_fps=road_source_fps, resolution=road_res, skip_traffic=skip_traffic
                 )
                 t_track_end = time.perf_counter()
                 last_track_latency_ms = (t_track_end - t_track_start) * 1000.0
 
                 for t in tracks:
                     t.road_id = rid
+
+                if not skip_traffic:
+                    self._traffic_cache_seq[rid] = self._traffic_cache_seq.get(rid, 0) + 1
+                    self._traffic_track_cache[rid] = {
+                        "tracks": tracks,
+                        "timestamp": ts,
+                        "seq": self._traffic_cache_seq[rid],
+                        "source_res": road_res,
+                    }
+                else:
+                    cached = self._traffic_track_cache.get(rid)
+                    if cached and (ts - cached["timestamp"]) <= self.traffic_cache_ttl_sec:
+                        tracks = cached["tracks"]
+                    else:
+                        self._traffic_track_cache.pop(rid, None)
+                        tracks = []
 
                 # ---- Persist active emergency state across frames ----
                 for e in emergencies:

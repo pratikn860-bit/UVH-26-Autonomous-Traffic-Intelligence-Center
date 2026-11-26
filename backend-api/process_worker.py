@@ -186,6 +186,7 @@ class ProcessWorker:
         emergency_evaluated: Optional[bool] = None,
         source_fps: Optional[float] = None,
         resolution: Optional[tuple] = None,
+        skip_traffic: bool = False,
     ) -> tuple[List[Track], List[EmergencyEvent]]:
         """Process one frame's detections.
 
@@ -224,9 +225,12 @@ class ProcessWorker:
         emergency_dets = [d for d in detections if d.category_id >= 100]
 
         # ---- Normal vehicle pipeline ------------------------------------
-        tracks: List[Track] = self.sort_tracker.update(normal_dets)
-        for t in tracks:
-            t.road_id = self._fixed_road_id
+        if skip_traffic:
+            tracks: List[Track] = []
+        else:
+            tracks: List[Track] = self.sort_tracker.update(normal_dets)
+            for t in tracks:
+                t.road_id = self._fixed_road_id
 
         # ---- Emergency vehicle pipeline ---------------------------------
         emergency_events: List[EmergencyEvent] = self.emergency_tracker.update(

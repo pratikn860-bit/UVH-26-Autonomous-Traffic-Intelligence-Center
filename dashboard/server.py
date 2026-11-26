@@ -238,6 +238,7 @@ class DashboardRuntime:
                 self.analytics_logger.start()
 
             burst_enabled = os.environ.get("UVH26_EMERGENCY_CANDIDATE_BURST", "true").lower() in ("true", "1", "yes")
+            traffic_cadence = int(os.environ.get("UVH_TRAFFIC_CADENCE", "4"))
             self.pipeline = VideoPipeline(
                 video_paths=video_paths,
                 clock=self.clock,
@@ -248,6 +249,7 @@ class DashboardRuntime:
                 roads_yaml=_ROADS_YAML,
                 mode=effective_mode,
                 emergency_candidate_burst_enabled=burst_enabled,
+                traffic_cadence=traffic_cadence,
             )
             self.pipeline.analytics_logger = self.analytics_logger
 

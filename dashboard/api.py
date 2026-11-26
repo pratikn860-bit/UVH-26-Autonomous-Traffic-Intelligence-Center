@@ -653,7 +653,12 @@ def stop_analysis():
             "running": bool(getattr(_pipeline, "is_running", False)) if _pipeline else False,
         }
 
-def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None):
+_jpeg_cache: dict[int, dict] = {}
+_jpeg_cache_locks: dict[int, threading.Lock] = {r: threading.Lock() for r in (1, 2, 3, 4)}
+_DEFAULT_JPEG_QUALITY = max(30, min(95, int(os.environ.get("UVH_JPEG_QUALITY", "75"))))
+
+
+def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None, quality: int = _DEFAULT_JPEG_QUALITY):
     from schemas.contracts import get_vehicle_category_name, get_emergency_display_name
 
     out_frame = frame.copy()
@@ -693,8 +698,33 @@ def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None):
             cv2.rectangle(out_frame, (bx1, max(0, by1 - th - 6)), (bx1 + tw + 4, max(th + 6, by1)), (0, 0, 220), -1)
             cv2.putText(out_frame, label, (bx1 + 2, max(th, by1 - 3)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_AA)
 
-    ret, buffer = cv2.imencode('.jpg', out_frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    ret, buffer = cv2.imencode('.jpg', out_frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
     return buffer.tobytes() if ret else None
+
+
+def get_cached_encoded_jpeg(pipe, road_id: int, frame_seq: int, frame, tracks, emergencies, source_res) -> Optional[bytes]:
+    """Encode each new frame at most once per road and reuse cached JPEG across clients."""
+    lock = _jpeg_cache_locks.setdefault(road_id, threading.Lock())
+    t_id = id(tracks)
+    e_id = id(emergencies)
+    with lock:
+        cached = _jpeg_cache.get(road_id)
+        if (
+            cached is not None
+            and cached["seq"] == frame_seq
+            and cached["tracks_id"] == t_id
+            and cached["emg_id"] == e_id
+        ):
+            return cached["bytes"]
+        jpeg_bytes = _draw_and_encode_jpeg(frame, tracks, emergencies, source_res, quality=_DEFAULT_JPEG_QUALITY)
+        if jpeg_bytes:
+            _jpeg_cache[road_id] = {
+                "seq": frame_seq,
+                "tracks_id": t_id,
+                "emg_id": e_id,
+                "bytes": jpeg_bytes,
+            }
+        return jpeg_bytes
 
 
 def _encode_placeholder_jpeg(road_id: int, message: str) -> Optional[bytes]:
@@ -771,7 +801,7 @@ async def video_feed_road(road_id: int, request: Request):
             source_res = getattr(pipe, "source_resolutions", {}).get(road_id)
 
             jpeg_bytes = await asyncio.to_thread(
-                _draw_and_encode_jpeg, frame, tracks, emergencies, source_res
+                get_cached_encoded_jpeg, pipe, road_id, frame_seq, frame, tracks, emergencies, source_res
             )
             if jpeg_bytes:
                 yield (b'--frame\r\n'
