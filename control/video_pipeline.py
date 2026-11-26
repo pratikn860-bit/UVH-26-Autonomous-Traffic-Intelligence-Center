@@ -411,10 +411,13 @@ class VideoPipeline:
             self.display_resolutions[road_id] = disp_size
 
             has_grab = hasattr(cap, "grab") and hasattr(cap, "retrieve")
+            # Stride high-FPS 4K sources (e.g. 50 FPS -> 25 FPS retrieve) so 4K YUV->BGR conversion
+            # doesn't saturate CPU and trigger catch-up spirals while still feeding >24 FPS display & AI.
+            decode_stride = 2 if (is_4k and fps >= 40.0 and has_grab) else 1
 
             logger.info(
-                "[Decoder %d] Opened %s | FPS=%.1f | Res=%dx%d (disp=%dx%d) | total_frames=%d | duration=%.1fs | grab_opt=%s",
-                road_id, path, fps, width, height, disp_size[0], disp_size[1], total_frames, total_frames / fps if fps > 0 else 0, has_grab
+                "[Decoder %d] Opened %s | FPS=%.1f | Res=%dx%d (disp=%dx%d) | total_frames=%d | duration=%.1fs | grab_opt=%s | stride=%d",
+                road_id, path, fps, width, height, disp_size[0], disp_size[1], total_frames, total_frames / fps if fps > 0 else 0, has_grab, decode_stride
             )
 
             loop_count = 0
@@ -430,7 +433,32 @@ class VideoPipeline:
                     elapsed = now - start_wall
                     target_idx = int(elapsed * fps) + 1
 
-                    if is_4k and has_grab:
+                    if decode_stride > 1:
+                        # Advance intermediate 4K frames with lightweight grab(), bounding catch-up
+                        # so CPU spikes cannot trap Decoder 2 in an unbounded grab() spiral.
+                        if (target_idx - frame_idx) > max(12, int(fps)):
+                            start_wall = now - frame_idx * frame_time
+                            target_idx = frame_idx + decode_stride
+                        desired_grab_until = min(total_frames, max(frame_idx + decode_stride - 1, target_idx - 1))
+                        eof_hit = False
+                        while frame_idx < desired_grab_until:
+                            if not cap.grab():
+                                eof_hit = True
+                                break
+                            frame_idx += 1
+                        if eof_hit or not cap.grab():
+                            logger.info(
+                                "[Decoder %d] EOF reached after %d frames (loop %d). Restarting.",
+                                road_id, frame_idx, loop_count
+                            )
+                            with self._candidate_lock:
+                                self.playback_epochs[road_id] = self.playback_epochs.get(road_id, 1) + 1
+                                new_epoch = self.playback_epochs[road_id]
+                            self._on_video_loop(road_id, new_epoch)
+                            break
+                        frame_idx += 1
+                        ret, frame = cap.retrieve()
+                    elif is_4k and has_grab:
                         # Grab ahead to keep exact 1x pace if 4K decompression took longer
                         while frame_idx < target_idx - 1 and frame_idx < total_frames:
                             if not cap.grab():
@@ -482,15 +510,10 @@ class VideoPipeline:
                     self.decoded_frame_counts[road_id] += 1
 
                     # 2. LATEST FRAME BUFFER (for AI inference)
-                    # Non-blocking push to bounded buffer; skips if AI is currently busy
+                    # Always push newest frame so LatestFrameBuffer evicts the oldest stale frame
+                    # rather than trapping AI inference on stale frames when buffer is full.
                     buf = self.frame_buffers[road_id]
-                    if buf.depth < buf.capacity:
-                        t_decoded = time.time()
-                        buf.push(frame, timestamp, frame_idx, t_decoded=t_decoded)
-                    else:
-                        with buf._lock:
-                            buf.frames_received += 1
-                            buf.frames_dropped += 1
+                    buf.push(frame, timestamp, frame_idx, t_decoded=time.time())
 
                     # 3. Pacing: sleep until this frame's scheduled playback time
                     target_time = start_wall + frame_idx * frame_time

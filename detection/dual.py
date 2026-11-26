@@ -25,6 +25,8 @@ from detection.base import BaseDetector
 from configs.constants import EMERGENCY_CLASS_OFFSET
 
 torch.set_num_threads(4)
+# Keep OpenCV single-threaded per worker to prevent 12-thread pool thrashing against ORT intra-op threads
+cv2.setNumThreads(1)
 
 logger = logging.getLogger(__name__)
 
@@ -209,6 +211,10 @@ class DualInferenceDetector(BaseDetector):
                 )
                 self.traffic_input_name = self.ort_traffic_session.get_inputs()[0].name
                 self.emergency_input_name = self.ort_emergency_session.get_inputs()[0].name
+                # Warm up ORT CPU memory arenas so Loop 1 emergency frames avoid cold-start stalls
+                _warmup_blob = np.zeros((1, 3, 416, 416), dtype=np.float32)
+                self.ort_traffic_session.run(None, {self.traffic_input_name: _warmup_blob})
+                self.ort_emergency_session.run(None, {self.emergency_input_name: _warmup_blob})
                 self.use_direct_ort = True
                 logger.info(
                     "[DualInferenceDetector] Direct ONNX Runtime engine active (intra_threads=4, shared preprocessing)"

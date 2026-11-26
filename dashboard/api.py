@@ -830,11 +830,12 @@ async def video_feed_road(road_id: int, request: Request):
             emergencies = getattr(pipe, "latest_emergencies", {}).get(road_id, [])
             source_res = getattr(pipe, "source_resolutions", {}).get(road_id)
 
+            frame_t0 = time.monotonic()
             jpeg_bytes = await asyncio.to_thread(
                 get_cached_encoded_jpeg, pipe, road_id, frame_seq, frame, tracks, emergencies, source_res
             )
             if jpeg_bytes:
-                last_sent_ts = time.monotonic()
+                last_sent_ts = frame_t0
                 yield (b'--frame\r\n'
                        b'Content-Type: image/jpeg\r\n\r\n' + jpeg_bytes + b'\r\n')
 
