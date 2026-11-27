@@ -284,6 +284,9 @@ class VideoPipeline:
         self._hard_starvation_ceiling_sec = 1.20
         self._starvation_threshold_sec = 0.80
         self._active_emergency_candidate_roads = set()
+        self._hint_cooldown_turns = 6
+        self._unverified_hint_pending: Dict[int, bool] = {rid: False for rid in video_paths}
+        self._hint_cooldown_until_turn: Dict[int, int] = {rid: 0 for rid in video_paths}
 
         # Video epoch & asymmetric traffic cadence counters (Step 5 / Gates 1 & 4)
         self.playback_epochs = {rid: 1 for rid in video_paths}
@@ -321,6 +324,8 @@ class VideoPipeline:
             self._road_scheduler_consecutive = {rid: 0 for rid in self.video_paths}
             self._road_scheduler_last_road = None
             self._active_emergency_candidate_roads.clear()
+            self._unverified_hint_pending = {rid: False for rid in self.video_paths}
+            self._hint_cooldown_until_turn = {rid: 0 for rid in self.video_paths}
             self.playback_epochs = {rid: 1 for rid in self.video_paths}
             self._road_turn_counts = {rid: 0 for rid in self.video_paths}
 
@@ -355,7 +360,10 @@ class VideoPipeline:
         for buf in self.frame_buffers.values():
             buf.flush()
         self._active_emergency_events.clear()
-        self._active_emergency_candidate_roads.clear()
+        with self._candidate_lock:
+            self._active_emergency_candidate_roads.clear()
+            self._unverified_hint_pending = {rid: False for rid in self.video_paths}
+            self._hint_cooldown_until_turn = {rid: 0 for rid in self.video_paths}
         self.latest_frames.clear()
         logger.info("[VideoPipeline] VideoPipeline stopped cleanly")
 
@@ -370,6 +378,10 @@ class VideoPipeline:
             self.ai_fps_rates[road_id] = 0.0
             self.playback_epochs[road_id] = 1
             self._road_turn_counts[road_id] = 0
+        with self._candidate_lock:
+            self._unverified_hint_pending[road_id] = False
+            self._hint_cooldown_until_turn[road_id] = 0
+            self._active_emergency_candidate_roads.discard(road_id)
         self.video_paths[road_id] = path
         logger.info(f"[VideoPipeline] Road {road_id} video source updated to: {path}")
 
@@ -545,6 +557,8 @@ class VideoPipeline:
             self.process_workers[road_id].emergency_tracker.reset_unconfirmed()
         with self._candidate_lock:
             self._active_emergency_candidate_roads.discard(road_id)
+            self._unverified_hint_pending[road_id] = False
+            self._hint_cooldown_until_turn[road_id] = 0
             if self._road_scheduler_last_road == road_id:
                 self._road_scheduler_consecutive[road_id] = 0
         logger.debug("[Pipeline] Video loop epoch %s handled for Road %d", epoch, road_id)
@@ -769,6 +783,7 @@ class VideoPipeline:
                 self.process_workers[rid]._model_name = "yolov11x" if use_x else "yolov11s"
 
                 skip_traffic = False
+                turn = 0
                 if self._emergency_candidate_burst_enabled:
                     turn = self._road_turn_counts.get(rid, 0) + 1
                     self._road_turn_counts[rid] = turn
@@ -804,13 +819,15 @@ class VideoPipeline:
                         diag["last_confidence"] = round(float(best_d.score), 4)
 
                 # Check for strictly validated emergency candidates
+                has_qualifying_detection = False
                 if self._emergency_candidate_burst_enabled:
                     has_emergency_candidate = any(
                         is_valid_emergency_candidate_detection(d) for d in detections
                     )
-                    if has_emergency_candidate:
-                        with self._candidate_lock:
-                            self._active_emergency_candidate_roads.add(rid)
+                    has_qualifying_detection = any(
+                        is_valid_emergency_candidate_detection(d) and d.score >= 0.60
+                        for d in detections
+                    )
                 else:
                     has_emergency_candidate = False
                     for d in detections:
@@ -943,10 +960,39 @@ class VideoPipeline:
                         if len(self.emergency_history) > 30:
                             self.emergency_history.pop(0)
 
-                # Keep candidate status active while emergency tracker is still tracking candidate
-                if not self.process_workers[rid].emergency_tracker.has_unconfirmed_tracks() and not has_emergency_candidate:
+                # Candidate burst eligibility with bounded probe & cooldown for unconfirmed sub-threshold hints
+                if self._emergency_candidate_burst_enabled:
+                    has_unconfirmed = self.process_workers[rid].emergency_tracker.has_unconfirmed_tracks()
                     with self._candidate_lock:
-                        self._active_emergency_candidate_roads.discard(rid)
+                        was_probe = self._unverified_hint_pending.get(rid, False)
+                        if has_qualifying_detection or has_unconfirmed:
+                            # Qualifying detections (>=0.60) and active unconfirmed tracks bypass cooldown immediately
+                            self._unverified_hint_pending[rid] = False
+                            self._hint_cooldown_until_turn[rid] = 0
+                            if has_unconfirmed:
+                                self._active_emergency_candidate_roads.add(rid)
+                            else:
+                                self._active_emergency_candidate_roads.discard(rid)
+                        elif was_probe:
+                            # Verification probe failed to produce >=0.60 or unconfirmed track -> 6-turn per-road cooldown
+                            self._unverified_hint_pending[rid] = False
+                            self._active_emergency_candidate_roads.discard(rid)
+                            self._hint_cooldown_until_turn[rid] = turn + self._hint_cooldown_turns
+                        elif has_emergency_candidate:
+                            if turn > self._hint_cooldown_until_turn.get(rid, 0):
+                                # Grant at most one immediate verification probe per unconfirmed hint
+                                self._unverified_hint_pending[rid] = True
+                                self._active_emergency_candidate_roads.add(rid)
+                            else:
+                                self._active_emergency_candidate_roads.discard(rid)
+                        else:
+                            self._unverified_hint_pending[rid] = False
+                            self._active_emergency_candidate_roads.discard(rid)
+                else:
+                    # Keep candidate status active while emergency tracker is still tracking candidate
+                    if not self.process_workers[rid].emergency_tracker.has_unconfirmed_tracks() and not has_emergency_candidate:
+                        with self._candidate_lock:
+                            self._active_emergency_candidate_roads.discard(rid)
 
                 self.latest_detections[rid] = detections
                 self.latest_tracks[rid] = tracks
