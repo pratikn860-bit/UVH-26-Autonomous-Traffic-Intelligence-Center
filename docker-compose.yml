@@ -1,15 +1,14 @@
-# Docker Compose Configuration for UVH-26 4-Way Junction Traffic Control System
-version: "3.8"
-
+# Docker Compose Configuration for UVH-26 Autonomous Traffic Intelligence Center
 services:
   traffic-controller:
     build:
       context: .
       dockerfile: Dockerfile
-    image: uvh26-traffic-system:1.0.0
+    image: uvh26-traffic-system:1.6.0
     container_name: uvh26_traffic_core
     restart: unless-stopped
     ports:
+      # Maps host port 8000 to container port 8000 (on shared/public networks, bind "127.0.0.1:8000:8000")
       - "8000:8000"
     environment:
       - HOST=0.0.0.0
@@ -17,7 +16,13 @@ services:
       - DATA_DIR=/app/data
       - DB_PATH=/app/data/analytics.db
       - UVH_MODE=PRODUCTION
-      - VIDEO_PATH=mock_stream
+      - UVH_APP_MODE=PROTOTYPE
+      - UVH26_IMMEDIATE_EMERGENCY_PUBLICATION=true
+      - UVH26_EMERGENCY_CANDIDATE_BURST=true
+      - UVH_TRAFFIC_CADENCE=${UVH_TRAFFIC_CADENCE:-4}
+      - UVH_ADMIN_USER=${UVH_ADMIN_USER:?Set UVH_ADMIN_USER in .env or shell environment}
+      - UVH_ADMIN_PASSWORD=${UVH_ADMIN_PASSWORD:?Set UVH_ADMIN_PASSWORD in .env or shell environment}
+      - UVH_SESSION_SECRET=${UVH_SESSION_SECRET:?Set UVH_SESSION_SECRET in .env or shell environment}
     volumes:
       # Persistent storage volume for SQLite analytics database (survives container recreation)
       - traffic_data:/app/data
@@ -25,14 +30,14 @@ services:
       - ./configs:/app/configs:ro
       # Mount model weights directory
       - ./weights:/app/weights:ro
-      # Mount video uploads directory for road video access
+      # Mount video uploads directory for road video access and custom uploads
       - ./uploads:/app/uploads:rw
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/state"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
 
 volumes:
   traffic_data:

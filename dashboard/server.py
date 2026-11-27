@@ -37,7 +37,11 @@ from dashboard.api import (
 )
 from system_health.health_monitor import HealthMonitor
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
 logger = logging.getLogger(__name__)
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -129,6 +133,12 @@ class DashboardRuntime:
     def initialize_idle(self) -> None:
         """Prepare dashboard-level services in STOPPED state without starting inference."""
         import dashboard.api as api_mod
+
+        if "pytest" not in sys.modules and os.environ.get("UVH_DISABLE_AUTH"):
+            logger.error(
+                "[Security] Ignoring forbidden UVH_DISABLE_AUTH outside pytest execution; authentication remains enforced."
+            )
+            os.environ.pop("UVH_DISABLE_AUTH", None)
 
         with self._lock:
             set_application_mode(resolve_application_mode())
@@ -335,14 +345,21 @@ class DashboardRuntime:
 
     def shutdown(self) -> None:
         """Release all runtime resources on FastAPI shutdown."""
+        from dashboard.auth import session_manager
+        import dashboard.api as api_mod
+
+        logger.info("[Server] Shutting down UVH-26 runtime and releasing resources...")
         self.stop()
         with self._lock:
             if self.analytics_logger is not None:
                 try:
                     self.analytics_logger.stop()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("[Server] AnalyticsLogger shutdown warning: %s", exc)
                 self.analytics_logger = None
+            session_manager.clear_all()
+            api_mod._notify_sse()
+        logger.info("[Server] UVH-26 shutdown complete.")
 
 
 runtime_manager = DashboardRuntime()
@@ -371,7 +388,7 @@ def start_system(mode="MOCK_ONLY", db_path=None):
 
 
 if __name__ == "__main__":
-    host = os.environ.get("HOST", "0.0.0.0")
+    host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
-    logger.info(f"Starting Dashboard Server on http://{host}:{port}")
-    uvicorn.run(app, host=host, port=port)
+    logger.info("Starting Dashboard Server on http://%s:%s (single-worker mode)", host, port)
+    uvicorn.run(app, host=host, port=port, workers=1)

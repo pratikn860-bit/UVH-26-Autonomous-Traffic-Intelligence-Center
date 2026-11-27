@@ -15,17 +15,28 @@ __pycache__
 *.log
 main_loop_diff.txt
 
+# Local secrets, overrides & custom uploads (never bake into Docker images)
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+uploads/custom/
+
 # Local runtime data & virtual environments
 data/*.db
 data/*.db-journal
 data/*.db-wal
+*.db*
 .venv/
 venv/
 env/
 .agents/
 .gemini/
 
-# Temporary files
+# Historical reports, audit outputs & temporary files
+audit/
+benchmarks/
+reports/
 tmp_*
 temp_*
 scratch/

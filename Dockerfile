@@ -1,4 +1,4 @@
-# Multi-stage / Production Dockerfile for UVH-26 4-Way Traffic System
+# Production Dockerfile for UVH-26 Autonomous Traffic Intelligence Center
 FROM python:3.11-slim
 
 # Prevent interactive prompts during package installation
@@ -6,10 +6,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     DATA_DIR=/app/data \
+    DB_PATH=/app/data/analytics.db \
     HOST=0.0.0.0 \
-    PORT=8000
+    PORT=8000 \
+    UVH_MODE=PRODUCTION \
+    UVH_APP_MODE=PROTOTYPE \
+    UVH26_IMMEDIATE_EMERGENCY_PUBLICATION=true \
+    UVH26_EMERGENCY_CANDIDATE_BURST=true \
+    UVH_TRAFFIC_CADENCE=4
 
-# Install system runtime libraries (curl for healthcheck, libglib/libgl for OpenCV headless)
+# Install system runtime libraries (curl for healthcheck, libglib/libgl for OpenCV)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     libglib2.0-0 \
@@ -27,11 +33,12 @@ RUN pip install --default-timeout=1000 --no-cache-dir --extra-index-url https://
 RUN groupadd -g 10001 trafficgroup && \
     useradd -u 10001 -g trafficgroup -m -s /bin/bash trafficuser
 
-# Copy application source code
+# Copy application source code (.dockerignore excludes .env, scratch, audit, custom uploads)
 COPY . /app
 
-# Create necessary persistent runtime data directories with write permissions
-RUN mkdir -p /app/data /app/uploads /app/weights && \
+# Create persistent writable directories and remove any accidentally staged env secrets
+RUN rm -f /app/.env /app/.env.local && \
+    mkdir -p /app/data /app/uploads/custom /app/weights && \
     chown -R trafficuser:trafficgroup /app
 
 # Switch to non-root user
@@ -40,9 +47,10 @@ USER trafficuser
 # Expose Dashboard & API port
 EXPOSE 8000
 
-# Healthcheck verifies FastAPI endpoint responsiveness
-HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
+# Healthcheck verifies public read-only /api/state responsiveness
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -f http://localhost:${PORT}/api/state || exit 1
 
-# Standard entrypoint executes dashboard server and integrated traffic orchestrator
+# Single-worker Uvicorn required because VideoPipeline, DecisionStore, SignalFSM & SessionManager are in-memory
+# dashboard/server.py reads HOST/PORT env vars and launches uvicorn.run(app, ..., workers=1)
 CMD ["python", "dashboard/server.py"]

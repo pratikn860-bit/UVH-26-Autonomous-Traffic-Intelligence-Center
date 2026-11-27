@@ -4,13 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UVH-26 Smart Traffic Dashboard</title>
-    <!-- Modern Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body>
-    <div class="dashboard-container">
-        
+<body data-auth-state="unauthenticated">
+    <!-- MINIMAL ADMIN LOGIN SCREEN -->
+    <main id="login-screen" class="login-screen">
+        <div class="login-card">
+            <div class="login-brand">
+                <span class="brand-mark">UVH-26</span>
+                <span class="brand-sub">AUTONOMOUS TRAFFIC INTELLIGENCE CENTER</span>
+            </div>
+            <h2 class="login-heading">Admin Login</h2>
+            <form id="login-form" class="login-form" novalidate>
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" name="username" autocomplete="username" placeholder="Enter administrator username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter administrator password" required>
+                        <button type="button" id="toggle-password" class="btn-toggle-pw" aria-label="Show or hide password">Show</button>
+                    </div>
+                </div>
+                <div id="login-error" class="login-error" role="alert" aria-live="polite"></div>
+                <button type="submit" id="btn-login" class="btn btn-login">Login</button>
+            </form>
+        </div>
+    </main>
+
+    <!-- AUTHENTICATED TRAFFIC CONTROL ROOM DASHBOARD -->
+    <div id="dashboard-shell" class="dashboard-container is-hidden">
+
         <!-- PROMINENT EMERGENCY ALERT MODAL / BANNER (SECTION 2) -->
         <div id="active-emergency-alert" class="emergency-alert-banner" style="display: none;">
             <div class="alert-pulse-icon">🚨</div>
@@ -45,12 +70,13 @@
             <div class="top-controls">
                 <button id="btn-start" class="btn btn-green">▶ START ANALYSIS</button>
                 <button id="btn-stop" class="btn btn-red">■ STOP ANALYSIS</button>
+                <button id="btn-logout" class="btn btn-logout" type="button">LOGOUT</button>
             </div>
         </header>
 
         <!-- MAIN LAYOUT GRID -->
         <div class="main-content">
-            
+
             <!-- LEFT COLUMN: LIVE VIDEO & SIGNAL CONTROL -->
             <div class="column-left">
                 <!-- MANUAL VIDEO SOURCE SELECTION & UPLOAD (ROADS 1–4) -->
@@ -150,19 +176,19 @@
                     <div class="panel-body">
                         <div class="signal-states-strip">
                             <div class="road-state-item" id="road-state-1">
-                                <span class="rs-label">ROAD 1 (NORTH)</span> 
+                                <span class="rs-label">ROAD 1 (NORTH)</span>
                                 <span class="rs-value" id="r1-text">RED</span>
                             </div>
                             <div class="road-state-item" id="road-state-2">
-                                <span class="rs-label">ROAD 2 (EAST)</span> 
+                                <span class="rs-label">ROAD 2 (EAST)</span>
                                 <span class="rs-value" id="r2-text">RED</span>
                             </div>
                             <div class="road-state-item" id="road-state-3">
-                                <span class="rs-label">ROAD 3 (SOUTH)</span> 
+                                <span class="rs-label">ROAD 3 (SOUTH)</span>
                                 <span class="rs-value" id="r3-text">RED</span>
                             </div>
                             <div class="road-state-item" id="road-state-4">
-                                <span class="rs-label">ROAD 4 (WEST)</span> 
+                                <span class="rs-label">ROAD 4 (WEST)</span>
                                 <span class="rs-value" id="r4-text">RED</span>
                             </div>
                         </div>
@@ -225,7 +251,7 @@
 
             <!-- RIGHT COLUMN: ANALYTICS, HEALTH & TELEMETRY -->
             <div class="column-right">
-                
+
                 <!-- ACTIVE EMERGENCY CARD -->
                 <section class="panel emergency-panel glass-panel" id="emergency-panel" style="display: none;">
                     <div class="panel-header alert-header">
@@ -261,7 +287,7 @@
                             <div class="health-item"><span class="h-label">DECISION ENGINE</span><span class="h-val status-warn" id="sh-decision">STANDBY</span></div>
                             <div class="health-item"><span class="h-label">DOCKER</span><span class="h-val status-pass" id="sh-docker">LOCAL</span></div>
                         </div>
-                        
+
                         <div class="diagnostic-grid margin-top">
                             <div class="metric"><span class="label">CONNECTION</span><span class="value" id="connection-status">DISCONNECTED</span></div>
                             <div class="metric"><span class="label">UPTIME</span><span class="value" id="server-time">--:--:--</span></div>
@@ -290,7 +316,7 @@
             </div>
         </div>
     </div>
-    
+
     <script src="/static/script.js"></script>
 </body>
 </html>

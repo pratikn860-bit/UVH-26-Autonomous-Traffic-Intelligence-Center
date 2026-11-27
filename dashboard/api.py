@@ -13,20 +13,63 @@ import shutil
 import threading
 import time
 from typing import Callable, Optional
+from urllib.parse import urlparse
 
-from fastapi import FastAPI, Request, UploadFile, File, HTTPException
+from fastapi import Depends, FastAPI, Request, UploadFile, File, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 import cv2
 
 # DO NOT import core decision logic! (FairnessScheduler, EmergencyManager, etc.)
 # We only import the canonical contracts.
+from dashboard.auth import (
+    clear_session_cookie,
+    get_client_ip,
+    is_auth_configured,
+    is_authenticated_request,
+    login_rate_limiter,
+    require_admin_session,
+    session_manager,
+    set_session_cookie,
+    verify_admin_credentials,
+)
 from schemas.contracts import EMERGENCY_CATEGORY_MAPPING
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="UVH-26 Dashboard API")
+
+_UNSAFE_HTTP_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def security_and_csrf_middleware(request: Request, call_next):
+    """Apply baseline HTTP security headers and reject cross-site Origin/Referer on unsafe methods."""
+    if request.method in _UNSAFE_HTTP_METHODS:
+        expected_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
+        allowed_origin = os.environ.get("UVH_ALLOWED_ORIGIN", "").strip().lower()
+        origin = request.headers.get("origin", "").strip()
+        referer = request.headers.get("referer", "").strip()
+        source_url = origin or referer
+        if source_url and expected_host:
+            parsed = urlparse(source_url)
+            source_host = parsed.netloc.lower()
+            origin_full = f"{parsed.scheme.lower()}://{source_host}" if parsed.scheme and source_host else ""
+            if source_host != expected_host and (not allowed_origin or origin_full != allowed_origin):
+                logger.warning("[Security] Blocked cross-origin %s %s from %s (expected host=%s)", request.method, request.url.path, source_host, expected_host)
+                return JSONResponse(status_code=403, content={"detail": "Cross-origin request rejected."})
+
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/auth/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 # Dedicated custom upload directory — NEVER overwrites original default videos
 static_dir = os.path.join(os.path.dirname(__file__), "static")
@@ -413,17 +456,82 @@ def build_dashboard_state() -> dict:
     return state
 
 
-@app.get("/")
-def read_root():
-    with open(os.path.join(static_dir, "index.html"), "r", encoding="utf-8") as f:
-        return HTMLResponse(
-            content=f.read(),
-            headers={
-                "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-                "Pragma": "no-cache",
-                "Expires": "0"
-            }
+class LoginPayload(BaseModel):
+    username: str = ""
+    password: str = ""
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: LoginPayload, request: Request):
+    """Verify Admin credentials fail-closed and issue a signed HttpOnly session cookie."""
+    if not is_auth_configured():
+        logger.warning("[Auth] Login rejected: authentication environment variables not configured.")
+        return JSONResponse(
+            status_code=503,
+            content={"authenticated": False, "detail": "Server authentication is not configured."},
         )
+
+    client_ip = get_client_ip(request)
+    retry_after = login_rate_limiter.check_blocked(client_ip)
+    if retry_after > 0:
+        logger.warning("[Auth] Rate-limited login attempt from %s (retry_after=%ss).", client_ip, retry_after)
+        return JSONResponse(
+            status_code=429,
+            content={"authenticated": False, "detail": "Too many failed login attempts. Try again shortly."},
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    if not verify_admin_credentials(payload.username, payload.password):
+        remaining = login_rate_limiter.record_failure(client_ip)
+        logger.warning("[Auth] Invalid login attempt from %s (remaining_before_lockout=%d).", client_ip, remaining)
+        return JSONResponse(
+            status_code=401,
+            content={"authenticated": False, "detail": "Invalid administrator credentials."},
+        )
+
+    login_rate_limiter.reset(client_ip)
+    _, token = session_manager.create_session()
+    logger.info("[Auth] Administrator session started from %s.", client_ip)
+    resp = JSONResponse(status_code=200, content={"authenticated": True})
+    set_session_cookie(resp, token, request)
+    return resp
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request):
+    """Invalidate the active server-side session and clear the session cookie."""
+    token = request.cookies.get("uvh_session")
+    revoked = session_manager.invalidate_token(token)
+    if revoked:
+        logger.info("[Auth] Administrator session terminated from %s.", get_client_ip(request))
+    resp = JSONResponse(status_code=200, content={"authenticated": False})
+    clear_session_cookie(resp, request)
+    return resp
+
+
+@app.get("/api/auth/session")
+def auth_session(request: Request):
+    """Return minimal session authentication status."""
+    return {"authenticated": is_authenticated_request(request)}
+
+
+@app.get("/")
+def read_root(request: Request):
+    authenticated = is_authenticated_request(request)
+    with open(os.path.join(static_dir, "index.html"), "r", encoding="utf-8") as f:
+        html = f.read()
+    if authenticated:
+        html = html.replace('data-auth-state="unauthenticated"', 'data-auth-state="authenticated"', 1)
+        html = html.replace('id="login-screen" class="login-screen"', 'id="login-screen" class="login-screen is-hidden"', 1)
+        html = html.replace('id="dashboard-shell" class="dashboard-container is-hidden"', 'id="dashboard-shell" class="dashboard-container"', 1)
+    return HTMLResponse(
+        content=html,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0"
+        }
+    )
 
 
 @app.get("/api/state")
@@ -431,7 +539,7 @@ def get_state():
     return build_dashboard_state()
 
 
-@app.get("/api/sources")
+@app.get("/api/sources", dependencies=[Depends(require_admin_session)])
 def get_video_sources():
     """Return authoritative Road 1–Road 4 video source mapping and metadata."""
     return {
@@ -440,7 +548,7 @@ def get_video_sources():
     }
 
 
-@app.post("/api/reset_sources")
+@app.post("/api/reset_sources", dependencies=[Depends(require_admin_session)])
 def reset_video_sources():
     """Reset all 4 road video sources to original defaults."""
     global _active_sources
@@ -459,7 +567,7 @@ def reset_video_sources():
     }
 
 
-@app.post("/api/upload/{road_id}")
+@app.post("/api/upload/{road_id}", dependencies=[Depends(require_admin_session)])
 async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
     """Upload, validate, and register a custom prerecorded video for Road 1, 2, 3, or 4."""
     if road_id not in (1, 2, 3, 4):
@@ -468,8 +576,8 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
     if not file or not file.filename:
         raise HTTPException(status_code=400, detail="No file provided or missing filename.")
 
-    filename = file.filename
-    ext = os.path.splitext(filename)[1].lower()
+    raw_filename = os.path.basename(file.filename)
+    ext = os.path.splitext(raw_filename)[1].lower()
     allowed_exts = {".mp4", ".avi", ".mov", ".mkv"}
     if ext not in allowed_exts:
         raise HTTPException(
@@ -477,14 +585,20 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
             detail=f"Unsupported video format '{ext}'. Allowed extensions: {', '.join(sorted(allowed_exts))}"
         )
 
-    safe_name = "".join(c for c in filename if c.isalnum() or c in "._-").strip()
-    if not safe_name:
+    safe_name = "".join(c for c in raw_filename if c.isalnum() or c in "._-").strip()
+    if not safe_name or safe_name in (".", ".."):
         safe_name = f"video_{road_id}{ext}"
 
     # Dedicated custom upload directory — NEVER overwrites default videos
     timestamp = int(time.time())
     dest_filename = f"road_{road_id}_{timestamp}_{safe_name}"
-    dest_path = os.path.join(CUSTOM_UPLOAD_DIR, dest_filename)
+    upload_root = os.path.abspath(CUSTOM_UPLOAD_DIR)
+    dest_path = os.path.abspath(os.path.join(upload_root, dest_filename))
+    if not dest_path.startswith(upload_root + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid upload destination path.")
+
+    max_upload_mb = max(1, int(os.environ.get("UVH_MAX_UPLOAD_MB", "500")))
+    max_upload_bytes = max_upload_mb * 1024 * 1024
 
     total_bytes = 0
     try:
@@ -494,11 +608,21 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
                 if not chunk:
                     break
                 total_bytes += len(chunk)
+                if total_bytes > max_upload_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Video file exceeds maximum allowed size ({max_upload_mb} MB).",
+                    )
                 buffer.write(chunk)
+    except HTTPException:
+        if os.path.exists(dest_path):
+            os.remove(dest_path)
+        raise
     except Exception as e:
         if os.path.exists(dest_path):
             os.remove(dest_path)
-        raise HTTPException(status_code=500, detail=f"Failed to write file to disk: {e}")
+        logger.exception("[API] Failed writing upload for Road %d: %s", road_id, e)
+        raise HTTPException(status_code=500, detail="Failed to store uploaded video file.")
 
     if total_bytes == 0:
         if os.path.exists(dest_path):
@@ -533,7 +657,7 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
     duration_s = round(total_frames / fps, 2)
     _active_sources[road_id] = {
         "path": dest_path,
-        "filename": filename,
+        "filename": safe_name,
         "custom": True,
         "resolution": f"{width}x{height}",
         "fps": round(fps, 2),
@@ -550,13 +674,13 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
             logger.info(f"[API] VideoPipeline stopped upon new upload for Road {road_id}. Awaiting explicit START.")
 
     logger.info(
-        f"[API] Road {road_id} custom video uploaded: {filename} ({width}x{height} @ {fps:.1f}fps, {duration_s}s)"
+        f"[API] Road {road_id} custom video uploaded: {safe_name} ({width}x{height} @ {fps:.1f}fps, {duration_s}s)"
     )
 
     return {
         "status": "success",
         "road_id": road_id,
-        "filename": filename,
+        "filename": safe_name,
         "saved_path": dest_path,
         "resolution": f"{width}x{height}",
         "fps": round(fps, 2),
@@ -564,11 +688,11 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
         "total_frames": total_frames,
         "custom": True,
         "pipeline_running": False,
-        "message": f"Road {road_id} video '{filename}' uploaded and validated successfully. Click START ANALYSIS to begin processing."
+        "message": f"Road {road_id} video '{safe_name}' uploaded and validated successfully. Click START ANALYSIS to begin processing."
     }
 
 
-@app.post("/api/start")
+@app.post("/api/start", dependencies=[Depends(require_admin_session)])
 def start_analysis():
     logger.info("[API] Received /api/start command")
     with _runtime_lock:
@@ -640,7 +764,7 @@ def start_analysis():
         )
 
 
-@app.post("/api/stop")
+@app.post("/api/stop", dependencies=[Depends(require_admin_session)])
 def stop_analysis():
     logger.info("[API] Received /api/stop command")
     with _runtime_lock:
@@ -771,7 +895,7 @@ def _encode_placeholder_jpeg(road_id: int, message: str) -> Optional[bytes]:
     return buffer.tobytes() if ret else None
 
 
-@app.get("/api/video/{road_id}")
+@app.get("/api/video/{road_id}", dependencies=[Depends(require_admin_session)])
 async def video_feed_road(road_id: int, request: Request):
     if road_id not in (1, 2, 3, 4):
         raise HTTPException(status_code=404, detail=f"Invalid road_id {road_id}. Must be 1, 2, 3, or 4.")
@@ -788,7 +912,7 @@ async def video_feed_road(road_id: int, request: Request):
         last_sent_ts = 0.0
 
         while True:
-            if await request.is_disconnected():
+            if await request.is_disconnected() or not is_authenticated_request(request):
                 break
 
             pipe = _pipeline
@@ -842,7 +966,7 @@ async def video_feed_road(road_id: int, request: Request):
     return StreamingResponse(frame_generator(), media_type="multipart/x-mixed-replace; boundary=frame")
 
 
-@app.get("/api/video_old")
+@app.get("/api/video_old", dependencies=[Depends(require_admin_session)])
 async def video_feed():
     """MJPEG stream with overlays using latest pipeline state."""
     if not _pipeline:
@@ -889,7 +1013,7 @@ async def video_feed():
     return StreamingResponse(frame_generator(), media_type="multipart/x-mixed-replace; boundary=frame")
 
 
-@app.get("/api/stream")
+@app.get("/api/stream", dependencies=[Depends(require_admin_session)])
 async def state_stream(request: Request):
     """Server-Sent Events endpoint for real-time dashboard updates.
 
@@ -917,7 +1041,7 @@ async def state_stream(request: Request):
         last_revision = store.current_revision if store is not None else 0
         try:
             while True:
-                if await request.is_disconnected():
+                if await request.is_disconnected() or not is_authenticated_request(request):
                     break
 
                 # --- Race-free check-clear-recheck pattern (B3) ---

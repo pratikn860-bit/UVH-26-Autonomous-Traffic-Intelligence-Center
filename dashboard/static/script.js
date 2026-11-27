@@ -1,5 +1,5 @@
 // dashboard/static/script.js
-// Modern dashboard controller for UVH-26 Autonomous Traffic Intelligence System
+// Dashboard controller for UVH-26 Autonomous Traffic Intelligence Center
 
 const timelineMaxItems = 50;
 const timelineList = document.getElementById('timeline-list');
@@ -8,6 +8,7 @@ let lastEmergencyIds = new Set();
 let lastMode = null;
 let sseConnection = null;
 let streamsActive = false;
+let dashboardBootstrapped = false;
 
 function idleCameraPlaceholder(roadId) {
     return `data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%230b1120'/%3E%3Ctext x='50%25' y='48%25' fill='%2394a3b8' font-family='sans-serif' font-size='20' text-anchor='middle'%3EROAD ${roadId} — IDLE%3C/text%3E%3Ctext x='50%25' y='58%25' fill='%2364748b' font-family='sans-serif' font-size='14' text-anchor='middle'%3EClick START ANALYSIS%3C/text%3E%3C/svg%3E`;
@@ -22,6 +23,51 @@ function formatTimeSafe(ts) {
         return '--:--:--';
     }
     return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function showLoginScreen(errorMsg = '') {
+    detachVideoStreams();
+    closeSSE();
+    dashboardBootstrapped = false;
+    document.body.setAttribute('data-auth-state', 'unauthenticated');
+    const loginScreen = document.getElementById('login-screen');
+    const dashShell = document.getElementById('dashboard-shell');
+    const errEl = document.getElementById('login-error');
+    if (loginScreen) loginScreen.classList.remove('is-hidden');
+    if (dashShell) dashShell.classList.add('is-hidden');
+    if (errEl) errEl.innerText = errorMsg || '';
+}
+
+function showDashboardShell() {
+    document.body.setAttribute('data-auth-state', 'authenticated');
+    const loginScreen = document.getElementById('login-screen');
+    const dashShell = document.getElementById('dashboard-shell');
+    const errEl = document.getElementById('login-error');
+    if (loginScreen) loginScreen.classList.add('is-hidden');
+    if (dashShell) dashShell.classList.remove('is-hidden');
+    if (errEl) errEl.innerText = '';
+
+    if (!dashboardBootstrapped) {
+        dashboardBootstrapped = true;
+        detachVideoStreams();
+        connectSSE();
+        fetchVideoSources();
+        addTimelineEvent("Dashboard initialized — Connected to UVH-26 Core System", "system", Date.now() / 1000);
+    }
+}
+
+async function handleUnauthorizedResponse() {
+    try {
+        const resp = await fetch('/api/auth/session');
+        if (resp.ok) {
+            const data = await resp.json();
+            if (!data.authenticated) {
+                showLoginScreen('Session expired or invalid. Please log in.');
+                return true;
+            }
+        }
+    } catch (_) {}
+    return false;
 }
 
 function updateSystemStatus(state) {
@@ -239,9 +285,10 @@ function updateEmergencies(state) {
     const emergencies = state.emergencies || [];
     const currentIds = new Set(emergencies.map(e => e.event_id));
 
+    if (badge) badge.innerText = `${emergencies.length} ACTIVE`;
+
     if (emergencies.length > 0) {
         if (panel) panel.style.display = 'flex';
-        if (badge) badge.innerText = `${emergencies.length} ACTIVE`;
         if (list) list.innerHTML = '';
 
         // Pick primary active emergency (prioritize APPROACHING first, then highest confidence)
@@ -281,7 +328,6 @@ function updateEmergencies(state) {
     } else {
         if (panel) panel.style.display = 'none';
         if (alertBanner) alertBanner.style.display = 'none';
-        if (badge) badge.innerText = `0 ACTIVE`;
         if (list) list.innerHTML = '<div class="no-emergency">No active emergencies</div>';
     }
 
@@ -304,7 +350,6 @@ function updateEmergencyHistory(history) {
     }
 
     tbody.innerHTML = '';
-    // Show newest first
     const reversed = [...history].reverse();
     reversed.forEach(item => {
         const tr = document.createElement('tr');
@@ -426,14 +471,18 @@ function addTimelineEvent(message, type, timestamp) {
     }
 }
 
-// SSE Stream Connection (singleton — never open duplicate EventSource sockets)
-function connectSSE() {
+function closeSSE() {
     if (sseConnection) {
         try {
             sseConnection.close();
         } catch (_) {}
         sseConnection = null;
     }
+}
+
+// SSE Stream Connection (singleton — never open duplicate EventSource sockets)
+function connectSSE() {
+    closeSSE();
     const evtSource = new EventSource("/api/stream");
     sseConnection = evtSource;
 
@@ -463,12 +512,13 @@ function connectSSE() {
         }
     };
 
-    evtSource.onerror = function (err) {
+    evtSource.onerror = function () {
         const connEl = document.getElementById('connection-status');
         if (connEl) {
             connEl.innerText = 'DISCONNECTED';
             connEl.style.color = 'var(--color-red)';
         }
+        handleUnauthorizedResponse();
     };
 }
 
@@ -476,6 +526,10 @@ function connectSSE() {
 async function fetchVideoSources() {
     try {
         const resp = await fetch('/api/sources');
+        if (resp.status === 401) {
+            await handleUnauthorizedResponse();
+            return;
+        }
         if (!resp.ok) return;
         const data = await resp.json();
         const sources = data.sources || {};
@@ -534,6 +588,10 @@ function initUploadControls() {
                     method: 'POST',
                     body: formData
                 });
+                if (resp.status === 401) {
+                    await handleUnauthorizedResponse();
+                    return;
+                }
                 const data = await resp.json();
                 if (resp.ok) {
                     if (msgEl) {
@@ -565,7 +623,10 @@ function initUploadControls() {
         resetBtn.addEventListener('click', async () => {
             try {
                 const resp = await fetch('/api/reset_sources', { method: 'POST' });
-                const data = await resp.json();
+                if (resp.status === 401) {
+                    await handleUnauthorizedResponse();
+                    return;
+                }
                 const msgEl = document.getElementById('upload-msg');
                 if (msgEl) {
                     msgEl.className = 'upload-msg success';
@@ -607,8 +668,10 @@ function initStreamReconnect() {
         if (!img) continue;
         img.onerror = () => {
             if (!streamsActive) return;
-            setTimeout(() => {
-                if (streamsActive) {
+            setTimeout(async () => {
+                if (!streamsActive) return;
+                const expired = await handleUnauthorizedResponse();
+                if (!expired && streamsActive) {
                     img.src = `/api/video/${r}?t=${Date.now()}`;
                 }
             }, 1000);
@@ -616,24 +679,104 @@ function initStreamReconnect() {
     }
 }
 
-// Init
-window.addEventListener('load', () => {
-    detachVideoStreams();
-    connectSSE();
-    fetchVideoSources();
+function initAuthControls() {
+    const form = document.getElementById('login-form');
+    const userInput = document.getElementById('login-username');
+    const passInput = document.getElementById('login-password');
+    const toggleBtn = document.getElementById('toggle-password');
+    const loginBtn = document.getElementById('btn-login');
+    const errorEl = document.getElementById('login-error');
+
+    if (toggleBtn && passInput) {
+        toggleBtn.addEventListener('click', () => {
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.innerText = isHidden ? 'Hide' : 'Show';
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const username = userInput ? userInput.value.trim() : '';
+            const password = passInput ? passInput.value : '';
+
+            if (!username || !password) {
+                if (errorEl) errorEl.innerText = 'Username and password are required.';
+                return;
+            }
+
+            if (errorEl) errorEl.innerText = '';
+            if (loginBtn) {
+                loginBtn.disabled = true;
+                loginBtn.innerText = 'Logging in...';
+            }
+
+            try {
+                const resp = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (resp.ok && data.authenticated) {
+                    if (passInput) passInput.value = '';
+                    showDashboardShell();
+                } else {
+                    if (errorEl) errorEl.innerText = data.detail || 'Authentication failed.';
+                }
+            } catch (err) {
+                if (errorEl) errorEl.innerText = `Login error: ${err.message}`;
+            } finally {
+                if (loginBtn) {
+                    loginBtn.disabled = false;
+                    loginBtn.innerText = 'Login';
+                }
+            }
+        });
+    }
+
+    const logoutBtn = document.getElementById('btn-logout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            // Close all 4 MJPEG sockets and SSE BEFORE logging out so HTTP/1.1 pool is free
+            detachVideoStreams();
+            closeSSE();
+            try {
+                await fetch('/api/auth/logout', { method: 'POST', keepalive: true });
+            } catch (_) {}
+            if (passInput) passInput.value = '';
+            showLoginScreen();
+        });
+    }
+}
+
+async function checkSessionAndInit() {
+    initAuthControls();
     initUploadControls();
     initStreamReconnect();
-    addTimelineEvent("Dashboard initialized — Connected to UVH-26 Core System", "system", Date.now() / 1000);
+
+    try {
+        const resp = await fetch('/api/auth/session');
+        if (resp.ok) {
+            const data = await resp.json();
+            if (data.authenticated) {
+                showDashboardShell();
+                return;
+            }
+        }
+    } catch (_) {}
+    showLoginScreen();
+}
+
+// Init
+window.addEventListener('load', () => {
+    checkSessionAndInit();
 });
 
 window.addEventListener('beforeunload', () => {
     detachVideoStreams();
-    if (sseConnection) {
-        try {
-            sseConnection.close();
-        } catch (_) {}
-        sseConnection = null;
-    }
+    closeSSE();
 });
 
 document.getElementById('btn-start').addEventListener('click', async () => {
@@ -648,6 +791,10 @@ document.getElementById('btn-start').addEventListener('click', async () => {
             detachVideoStreams();
         }
         const resp = await fetch('/api/start', { method: 'POST' });
+        if (resp.status === 401) {
+            await handleUnauthorizedResponse();
+            return;
+        }
         const data = await resp.json();
         if (!resp.ok || data.status === 'error') {
             addTimelineEvent(`Start failed: ${data.detail || 'Unknown error'}`, 'system', Date.now() / 1000);
@@ -676,6 +823,10 @@ document.getElementById('btn-stop').addEventListener('click', async () => {
     }
     try {
         const resp = await fetch('/api/stop', { method: 'POST', keepalive: true });
+        if (resp.status === 401) {
+            await handleUnauthorizedResponse();
+            return;
+        }
         const data = await resp.json();
         addTimelineEvent(`Analysis ${data.status || 'stopped'} (${data.runtime_status || 'STOPPED'})`, 'system', Date.now() / 1000);
     } catch (err) {
