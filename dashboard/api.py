@@ -8,14 +8,16 @@ Aggregates state from core components (read-only) into a frontend-friendly DTO.
 import asyncio
 import json
 import logging
+import math
 import os
 import shutil
+import tempfile
 import threading
 import time
 from typing import Callable, Optional
 from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI, Request, UploadFile, File, HTTPException
+from fastapi import Depends, FastAPI, Request, UploadFile, File, Form, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
@@ -84,6 +86,7 @@ DEFAULT_VIDEO_SOURCES = {
     3: {"path": "uploads/road3.mp4", "filename": "road3.mp4", "custom": False, "resolution": "360x640", "fps": 29.94, "duration": 15.43},
     4: {"path": "uploads/road4.mp4", "filename": "road4.mp4", "custom": False, "resolution": "480x864", "fps": 60.0, "duration": 10.10}
 }
+_sources_lock = threading.RLock()
 _active_sources = {k: dict(v) for k, v in DEFAULT_VIDEO_SOURCES.items()}
 
 # Globals populated by server.py or tests
@@ -98,6 +101,8 @@ _runtime_lock = threading.RLock()
 _application_mode: str = os.environ.get("UVH_APP_MODE", "PROTOTYPE").upper() or "PROTOTYPE"
 _runtime_status: str = "STOPPED"
 _runtime_error: Optional[str] = None
+_runtime_transition_seq: int = 1
+_stopped_epoch: int = 1
 _runtime_start_fn: Optional[Callable[[], dict]] = None
 _runtime_stop_fn: Optional[Callable[[], dict]] = None
 
@@ -108,14 +113,40 @@ def set_application_mode(mode: str) -> None:
 
 
 def set_runtime_status(status: str, error: Optional[str] = None) -> None:
-    global _runtime_status, _runtime_error
+    global _runtime_status, _runtime_error, _runtime_transition_seq, _stopped_epoch
     with _runtime_lock:
+        prev_status = _runtime_status
         _runtime_status = status
         _runtime_error = error
+        if status != prev_status:
+            _runtime_transition_seq += 1
+            if status == "STOPPED":
+                _stopped_epoch += 1
 
 
 def get_runtime_status() -> str:
     return _runtime_status
+
+
+def is_runtime_stopped() -> bool:
+    with _runtime_lock:
+        if _runtime_status != "STOPPED":
+            return False
+        if _pipeline is not None and getattr(_pipeline, "is_running", False):
+            return False
+        return True
+
+
+def get_runtime_stopped_epoch() -> int:
+    with _runtime_lock:
+        if not is_runtime_stopped():
+            return 0
+        return _stopped_epoch
+
+
+def get_active_sources_snapshot() -> dict:
+    with _sources_lock:
+        return {k: dict(v) for k, v in _active_sources.items()}
 
 
 def register_runtime_controller(
@@ -143,10 +174,6 @@ def inject_dependencies(clock, health_monitor, decision_store, signal_controller
     _decision_store = decision_store
     _signal_controller = signal_controller
     _pipeline = pipeline
-    if _pipeline and hasattr(_pipeline, "video_paths"):
-        for rid, path in _pipeline.video_paths.items():
-            if rid in _active_sources:
-                _active_sources[rid]["path"] = path
 
 
 def build_dashboard_state() -> dict:
@@ -436,6 +463,8 @@ def build_dashboard_state() -> dict:
         "application_mode": _application_mode,
         "runtime_status": effective_runtime_status,
         "runtime_error": _runtime_error,
+        "upload_allowed": is_runtime_stopped(),
+        "stopped_epoch": get_runtime_stopped_epoch(),
         "verified_streams": verified_streams,
         "total_streams": total_streams,
         "system_mode": health.system_mode,
@@ -542,36 +571,89 @@ def get_state():
 @app.get("/api/sources", dependencies=[Depends(require_admin_session)])
 def get_video_sources():
     """Return authoritative Road 1–Road 4 video source mapping and metadata."""
+    with _runtime_lock:
+        stopped = is_runtime_stopped()
+        stopped_epoch = _stopped_epoch if stopped else 0
+        runtime_status = _runtime_status
+        pipeline_running = bool(_pipeline and getattr(_pipeline, "is_running", False))
     return {
-        "sources": _active_sources,
-        "pipeline_running": _pipeline.is_running if _pipeline else False
+        "sources": get_active_sources_snapshot(),
+        "pipeline_running": pipeline_running,
+        "runtime_status": runtime_status,
+        "stopped_epoch": stopped_epoch,
+        "upload_allowed": stopped,
     }
 
 
 @app.post("/api/reset_sources", dependencies=[Depends(require_admin_session)])
 def reset_video_sources():
-    """Reset all 4 road video sources to original defaults."""
-    global _active_sources
-    _active_sources = {k: dict(v) for k, v in DEFAULT_VIDEO_SOURCES.items()}
-    if _pipeline:
-        for rid, src in _active_sources.items():
-            _pipeline.update_video_source(rid, src["path"])
-        if _pipeline.is_running:
-            _pipeline.stop()
+    """Reset all 4 road video sources to original defaults while analysis is STOPPED."""
+    with _runtime_lock:
+        if not is_runtime_stopped():
+            raise HTTPException(
+                status_code=409,
+                detail="Video sources can only be reset while analysis is STOPPED. Click STOP ANALYSIS first.",
+            )
+        with _sources_lock:
+            # Mutate the authoritative dict in place so all references stay synchronized
+            _active_sources.clear()
+            for k, v in DEFAULT_VIDEO_SOURCES.items():
+                _active_sources[k] = dict(v)
+            if _pipeline:
+                for rid, src in _active_sources.items():
+                    if hasattr(_pipeline, "update_video_source"):
+                        _pipeline.update_video_source(rid, src["path"])
+                    elif hasattr(_pipeline, "video_paths"):
+                        _pipeline.video_paths[rid] = src["path"]
+            clear_jpeg_cache()
+        snapshot = get_active_sources_snapshot()
+        epoch = _stopped_epoch
+    _notify_sse()
     logger.info("[API] All road video sources reset to original default videos.")
     return {
         "status": "reset",
-        "sources": _active_sources,
+        "sources": snapshot,
         "pipeline_running": False,
+        "runtime_status": "STOPPED",
+        "stopped_epoch": epoch,
+        "upload_allowed": True,
         "message": "All road video sources reset to original defaults. Click START ANALYSIS to begin."
     }
 
 
 @app.post("/api/upload/{road_id}", dependencies=[Depends(require_admin_session)])
-async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
-    """Upload, validate, and register a custom prerecorded video for Road 1, 2, 3, or 4."""
+async def upload_video_for_road(
+    road_id: int,
+    file: UploadFile = File(...),
+    stopped_epoch: Optional[str] = Form(default=None),
+):
+    """Upload, validate, and atomically register a custom video for Road 1, 2, 3, or 4 while STOPPED."""
     if road_id not in (1, 2, 3, 4):
         raise HTTPException(status_code=400, detail=f"Invalid road_id {road_id}. Must be 1, 2, 3, or 4.")
+
+    client_epoch: Optional[int] = None
+    if stopped_epoch is not None and stopped_epoch != "":
+        try:
+            client_epoch = int(stopped_epoch)
+        except ValueError:
+            raise HTTPException(
+                status_code=409,
+                detail="Invalid upload session state. Select the video again while analysis is STOPPED.",
+            )
+
+    with _runtime_lock:
+        if not is_runtime_stopped():
+            raise HTTPException(
+                status_code=409,
+                detail="Uploads are only allowed while analysis is STOPPED. Click STOP ANALYSIS first.",
+            )
+        if client_epoch is not None and client_epoch != _stopped_epoch:
+            raise HTTPException(
+                status_code=409,
+                detail="Upload selection was initiated while RUNNING or in an earlier session state. Select the video again while STOPPED.",
+            )
+        captured_seq = _runtime_transition_seq
+        captured_epoch = _stopped_epoch
 
     if not file or not file.filename:
         raise HTTPException(status_code=400, detail="No file provided or missing filename.")
@@ -590,9 +672,10 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
         safe_name = f"video_{road_id}{ext}"
 
     # Dedicated custom upload directory — NEVER overwrites default videos
-    timestamp = int(time.time())
-    dest_filename = f"road_{road_id}_{timestamp}_{safe_name}"
+    timestamp_ms = int(time.time() * 1000)
+    dest_filename = f"road_{road_id}_{timestamp_ms}_{safe_name}"
     upload_root = os.path.abspath(CUSTOM_UPLOAD_DIR)
+    os.makedirs(upload_root, exist_ok=True)
     dest_path = os.path.abspath(os.path.join(upload_root, dest_filename))
     if not dest_path.startswith(upload_root + os.sep):
         raise HTTPException(status_code=400, detail="Invalid upload destination path.")
@@ -601,9 +684,23 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
     max_upload_bytes = max_upload_mb * 1024 * 1024
 
     total_bytes = 0
+    tmp_path: Optional[str] = None
+    cap = None
     try:
-        with open(dest_path, "wb") as buffer:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            delete=False,
+            prefix=f".tmp_r{road_id}_",
+            suffix=ext,
+            dir=upload_root,
+        ) as buffer:
+            tmp_path = os.path.abspath(buffer.name)
             while True:
+                if not is_runtime_stopped() or _runtime_transition_seq != captured_seq:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Analysis state changed during upload. Uploads are only allowed while continuously STOPPED.",
+                    )
                 chunk = await file.read(1024 * 1024)
                 if not chunk:
                     break
@@ -614,65 +711,79 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
                         detail=f"Video file exceeds maximum allowed size ({max_upload_mb} MB).",
                     )
                 buffer.write(chunk)
+
+        if total_bytes == 0:
+            raise HTTPException(status_code=400, detail="Empty video file rejected (0 bytes).")
+
+        # Validate staged temp file with OpenCV decode BEFORE touching live registry
+        cap = cv2.VideoCapture(tmp_path)
+        if not cap.isOpened():
+            raise HTTPException(status_code=400, detail="Corrupt video: OpenCV cannot open video stream.")
+
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+
+        if total_frames <= 0 or width <= 0 or height <= 0 or not math.isfinite(fps) or fps <= 0:
+            raise HTTPException(status_code=400, detail="Corrupt or invalid video: Missing frames or invalid dimensions/framerate.")
+
+        ret, test_frame = cap.read()
+        if not ret or test_frame is None or test_frame.size == 0:
+            raise HTTPException(status_code=400, detail="Corrupt video: Failed to decode first video frame.")
+        cap.release()
+        cap = None
+
+        duration_s = round(total_frames / fps, 2)
+
+        # Recheck runtime STOPPED + transition sequence under lock, then swap atomically
+        with _runtime_lock:
+            if (
+                not is_runtime_stopped()
+                or _runtime_transition_seq != captured_seq
+                or _stopped_epoch != captured_epoch
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Runtime state changed before upload finished. Upload cancelled cleanly.",
+                )
+            with _sources_lock:
+                os.replace(tmp_path, dest_path)
+                tmp_path = None
+                _active_sources[road_id] = {
+                    "path": dest_path,
+                    "filename": safe_name,
+                    "custom": True,
+                    "resolution": f"{width}x{height}",
+                    "fps": round(fps, 2),
+                    "duration": duration_s,
+                    "total_frames": total_frames,
+                    "size_bytes": total_bytes,
+                }
+                if _pipeline is not None:
+                    if hasattr(_pipeline, "update_video_source"):
+                        _pipeline.update_video_source(road_id, dest_path)
+                    elif hasattr(_pipeline, "video_paths"):
+                        _pipeline.video_paths[road_id] = dest_path
+                clear_jpeg_cache(road_id)
     except HTTPException:
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
         raise
     except Exception as e:
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
-        logger.exception("[API] Failed writing upload for Road %d: %s", road_id, e)
+        logger.exception("[API] Failed processing upload for Road %d: %s", road_id, e)
         raise HTTPException(status_code=500, detail="Failed to store uploaded video file.")
+    finally:
+        if cap is not None:
+            try:
+                cap.release()
+            except Exception:
+                pass
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
 
-    if total_bytes == 0:
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
-        raise HTTPException(status_code=400, detail="Empty video file rejected (0 bytes).")
-
-    # Validate video with OpenCV decode
-    cap = cv2.VideoCapture(dest_path)
-    if not cap.isOpened():
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
-        raise HTTPException(status_code=400, detail="Corrupt video: OpenCV cannot open video stream.")
-
-    fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 0
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 0
-
-    if total_frames <= 0 or width <= 0 or height <= 0 or fps <= 0:
-        cap.release()
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
-        raise HTTPException(status_code=400, detail="Corrupt or invalid video: Missing frames or invalid dimensions/framerate.")
-
-    ret, test_frame = cap.read()
-    cap.release()
-    if not ret or test_frame is None or test_frame.size == 0:
-        if os.path.exists(dest_path):
-            os.remove(dest_path)
-        raise HTTPException(status_code=400, detail="Corrupt video: Failed to decode first video frame.")
-
-    duration_s = round(total_frames / fps, 2)
-    _active_sources[road_id] = {
-        "path": dest_path,
-        "filename": safe_name,
-        "custom": True,
-        "resolution": f"{width}x{height}",
-        "fps": round(fps, 2),
-        "duration": duration_s,
-        "total_frames": total_frames,
-        "size_bytes": total_bytes
-    }
-
-    if _pipeline:
-        _pipeline.update_video_source(road_id, dest_path)
-        # Requirement 9 & 10: Do not start inference automatically. Require user to click START explicitly.
-        if _pipeline.is_running:
-            _pipeline.stop()
-            logger.info(f"[API] VideoPipeline stopped upon new upload for Road {road_id}. Awaiting explicit START.")
-
+    _notify_sse()
     logger.info(
         f"[API] Road {road_id} custom video uploaded: {safe_name} ({width}x{height} @ {fps:.1f}fps, {duration_s}s)"
     )
@@ -688,6 +799,8 @@ async def upload_video_for_road(road_id: int, file: UploadFile = File(...)):
         "total_frames": total_frames,
         "custom": True,
         "pipeline_running": False,
+        "stopped_epoch": captured_epoch,
+        "upload_allowed": True,
         "message": f"Road {road_id} video '{safe_name}' uploaded and validated successfully. Click START ANALYSIS to begin processing."
     }
 
@@ -736,19 +849,24 @@ def start_analysis():
             if hasattr(_signal_controller, "_emergency_preemption_latched"):
                 _signal_controller._emergency_preemption_latched = False
         if _pipeline:
-            for rid, src in _active_sources.items():
-                _pipeline.video_paths[rid] = src["path"]
+            sources_snapshot = get_active_sources_snapshot()
+            for rid, src in sources_snapshot.items():
+                if hasattr(_pipeline, "update_video_source"):
+                    _pipeline.update_video_source(rid, src["path"])
+                elif hasattr(_pipeline, "video_paths"):
+                    _pipeline.video_paths[rid] = src["path"]
+            clear_jpeg_cache()
             _pipeline.start()
             running = bool(getattr(_pipeline, "is_running", False))
             set_runtime_status("RUNNING" if running else "ERROR", None if running else "Pipeline failed to start")
             _notify_sse()
-            logger.info("[API] VideoPipeline started by /api/start with sources: %s", {r: _active_sources[r]["filename"] for r in _active_sources})
+            logger.info("[API] VideoPipeline started by /api/start with sources: %s", {r: sources_snapshot[r]["filename"] for r in sources_snapshot})
             return {
                 "status": "started" if running else "error",
                 "runtime_status": _runtime_status,
                 "application_mode": _application_mode,
                 "running": running,
-                "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+                "sources": {r: sources_snapshot[r]["filename"] for r in sources_snapshot},
             }
         set_runtime_status("ERROR", "Runtime pipeline is not configured")
         _notify_sse()
@@ -784,6 +902,7 @@ def stop_analysis():
             _signal_controller._emergency_preemption = False
             if hasattr(_signal_controller, "_emergency_preemption_latched"):
                 _signal_controller._emergency_preemption_latched = False
+        clear_jpeg_cache()
         set_runtime_status("STOPPED", None)
         _notify_sse()
         return {
@@ -791,11 +910,22 @@ def stop_analysis():
             "runtime_status": "STOPPED",
             "application_mode": _application_mode,
             "running": bool(getattr(_pipeline, "is_running", False)) if _pipeline else False,
+            "stopped_epoch": get_runtime_stopped_epoch(),
+            "upload_allowed": is_runtime_stopped(),
         }
 
 _jpeg_cache: dict[int, dict] = {}
 _jpeg_cache_locks: dict[int, threading.Lock] = {r: threading.Lock() for r in (1, 2, 3, 4)}
 _DEFAULT_JPEG_QUALITY = max(30, min(95, int(os.environ.get("UVH_JPEG_QUALITY", "75"))))
+
+
+def clear_jpeg_cache(road_id: Optional[int] = None) -> None:
+    """Drop cached encoded JPEGs when switching video sources or restarting playback."""
+    roads = (road_id,) if road_id in (1, 2, 3, 4) else (1, 2, 3, 4)
+    for rid in roads:
+        lock = _jpeg_cache_locks.setdefault(rid, threading.Lock())
+        with lock:
+            _jpeg_cache.pop(rid, None)
 
 
 def _draw_and_encode_jpeg(frame, tracks, emergencies, source_res=None, quality: int = _DEFAULT_JPEG_QUALITY):

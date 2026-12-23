@@ -9,6 +9,11 @@ let lastMode = null;
 let sseConnection = null;
 let streamsActive = false;
 let dashboardBootstrapped = false;
+let currentRuntimeStatus = 'STOPPED';
+let currentUploadAllowed = true;
+let currentStoppedEpoch = 1;
+let streamGeneration = 0;
+const pendingUploadContext = {};
 
 function idleCameraPlaceholder(roadId) {
     return `data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%230b1120'/%3E%3Ctext x='50%25' y='48%25' fill='%2394a3b8' font-family='sans-serif' font-size='20' text-anchor='middle'%3EROAD ${roadId} — IDLE%3C/text%3E%3Ctext x='50%25' y='58%25' fill='%2364748b' font-family='sans-serif' font-size='14' text-anchor='middle'%3EClick START ANALYSIS%3C/text%3E%3C/svg%3E`;
@@ -81,6 +86,7 @@ function updateSystemStatus(state) {
     const degradedReasonsEl = document.getElementById('degraded-reasons');
     const appMode = state.application_mode || 'PROTOTYPE';
     const runtimeStatus = state.runtime_status || 'STOPPED';
+    updateUploadControlsAvailability(runtimeStatus, state.upload_allowed, state.stopped_epoch);
     const sysMode = state.system_mode || 'NORMAL';
     const displayLabel = runtimeStatus === 'RUNNING'
         ? `${appMode} · ${runtimeStatus} (${sysMode})`
@@ -560,28 +566,151 @@ async function fetchVideoSources() {
         if (badgeEl) {
             badgeEl.innerText = customCount > 0 ? `${customCount}/4 CUSTOM SOURCES` : '4 DEFAULT SOURCES';
         }
+        if (data.runtime_status !== undefined || data.upload_allowed !== undefined) {
+            updateUploadControlsAvailability(
+                data.runtime_status || currentRuntimeStatus,
+                data.upload_allowed,
+                data.stopped_epoch
+            );
+        }
     } catch (e) {
         console.error('Error fetching sources:', e);
     }
 }
 
+function setUploadMessage(text, level = '') {
+    const msgEl = document.getElementById('upload-msg');
+    if (!msgEl) return;
+    msgEl.className = level ? `upload-msg ${level}` : 'upload-msg';
+    msgEl.innerText = text;
+}
+
+function updateUploadControlsAvailability(runtimeStatus, uploadAllowed, stoppedEpoch) {
+    const statusStr = runtimeStatus || 'STOPPED';
+    const isStopped = (uploadAllowed !== undefined && uploadAllowed !== null)
+        ? Boolean(uploadAllowed)
+        : statusStr === 'STOPPED';
+    currentRuntimeStatus = statusStr;
+    currentUploadAllowed = isStopped;
+    if (isStopped) {
+        if (typeof stoppedEpoch === 'number' && stoppedEpoch > 0) {
+            currentStoppedEpoch = stoppedEpoch;
+        } else if (currentStoppedEpoch <= 0) {
+            currentStoppedEpoch = 1;
+        }
+    } else {
+        currentStoppedEpoch = 0;
+        for (const key of Object.keys(pendingUploadContext)) {
+            pendingUploadContext[key] = { initiatedWhileStopped: false, stoppedEpoch: 0 };
+        }
+    }
+
+    for (let r = 1; r <= 4; r++) {
+        const fileInput = document.getElementById(`file-input-${r}`);
+        if (fileInput) {
+            fileInput.disabled = !isStopped;
+            fileInput.setAttribute('aria-disabled', isStopped ? 'false' : 'true');
+            fileInput.title = isStopped
+                ? `Select a custom video for Road ${r}`
+                : 'Uploads are only allowed while STOPPED. Click STOP ANALYSIS first.';
+        }
+        const label = document.querySelector(`label[for="file-input-${r}"]`);
+        if (label) {
+            label.setAttribute('aria-disabled', isStopped ? 'false' : 'true');
+            label.title = isStopped
+                ? `Select a custom video for Road ${r}`
+                : 'Uploads are only allowed while STOPPED. Click STOP ANALYSIS first.';
+            label.style.opacity = isStopped ? '' : '0.45';
+            label.style.cursor = isStopped ? '' : 'not-allowed';
+        }
+    }
+
+    const resetBtn = document.getElementById('btn-reset-sources');
+    if (resetBtn) {
+        resetBtn.disabled = !isStopped;
+        resetBtn.setAttribute('aria-disabled', isStopped ? 'false' : 'true');
+        resetBtn.title = isStopped
+            ? 'Restore original default videos'
+            : 'Sources can only be reset while STOPPED. Click STOP ANALYSIS first.';
+        resetBtn.style.opacity = isStopped ? '' : '0.45';
+        resetBtn.style.cursor = isStopped ? '' : 'not-allowed';
+    }
+}
+
 function initUploadControls() {
+    updateUploadControlsAvailability(currentRuntimeStatus, currentUploadAllowed, currentStoppedEpoch);
+
     for (let r = 1; r <= 4; r++) {
         const fileInput = document.getElementById(`file-input-${r}`);
         if (!fileInput) continue;
+
+        const label = document.querySelector(`label[for="file-input-${r}"]`);
+        const beginSelectionGuard = (ev) => {
+            if (!currentUploadAllowed || currentRuntimeStatus !== 'STOPPED') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                pendingUploadContext[r] = {
+                    initiatedWhileStopped: false,
+                    stoppedEpoch: 0
+                };
+                setUploadMessage(
+                    `Road ${r}: Uploads are only allowed while STOPPED (current: ${currentRuntimeStatus}). Click STOP ANALYSIS first.`,
+                    'error'
+                );
+                return false;
+            }
+            pendingUploadContext[r] = {
+                initiatedWhileStopped: true,
+                stoppedEpoch: currentStoppedEpoch
+            };
+            return true;
+        };
+
+        if (label) {
+            label.addEventListener('click', beginSelectionGuard);
+        }
+        fileInput.addEventListener('click', beginSelectionGuard);
 
         fileInput.addEventListener('change', async (ev) => {
             const file = ev.target.files[0];
             if (!file) return;
 
-            const msgEl = document.getElementById('upload-msg');
-            if (msgEl) {
-                msgEl.className = 'upload-msg';
-                msgEl.innerText = `Uploading and validating Road ${r} video (${file.name})...`;
+            const ctx = pendingUploadContext[r];
+            delete pendingUploadContext[r];
+
+            if (!currentUploadAllowed || currentRuntimeStatus !== 'STOPPED') {
+                fileInput.value = '';
+                setUploadMessage(
+                    `Road ${r}: Uploads are only allowed while STOPPED (current: ${currentRuntimeStatus}). Click STOP ANALYSIS first.`,
+                    'error'
+                );
+                return;
             }
+
+            if (ctx && (!ctx.initiatedWhileStopped || ctx.stoppedEpoch <= 0 || ctx.stoppedEpoch !== currentStoppedEpoch)) {
+                fileInput.value = '';
+                setUploadMessage(
+                    `Road ${r}: Upload initiated while RUNNING or before current STOPPED state was rejected. Select the video again while STOPPED.`,
+                    'error'
+                );
+                return;
+            }
+
+            const effectiveEpoch = ctx ? ctx.stoppedEpoch : currentStoppedEpoch;
+            if (effectiveEpoch <= 0) {
+                fileInput.value = '';
+                setUploadMessage(
+                    `Road ${r}: Runtime state is not ready for upload. Click STOP ANALYSIS and retry.`,
+                    'error'
+                );
+                return;
+            }
+
+            setUploadMessage(`Uploading and validating Road ${r} video (${file.name})...`);
 
             const formData = new FormData();
             formData.append('file', file);
+            formData.append('stopped_epoch', String(effectiveEpoch));
 
             try {
                 const resp = await fetch(`/api/upload/${r}`, {
@@ -592,26 +721,23 @@ function initUploadControls() {
                     await handleUnauthorizedResponse();
                     return;
                 }
-                const data = await resp.json();
+                const data = await resp.json().catch(() => ({}));
                 if (resp.ok) {
-                    if (msgEl) {
-                        msgEl.className = 'upload-msg success';
-                        msgEl.innerText = `Road ${r}: ${data.filename} (${data.resolution} @ ${data.fps}fps) validated & registered. Click START ANALYSIS to begin.`;
-                    }
+                    setUploadMessage(
+                        `Road ${r}: ${data.filename} (${data.resolution} @ ${data.fps}fps) validated & registered. Click START ANALYSIS to begin.`,
+                        'success'
+                    );
                     addTimelineEvent(`Road ${r} custom video loaded: ${data.filename}`, 'system', Date.now() / 1000);
                     fetchVideoSources();
                 } else {
-                    if (msgEl) {
-                        msgEl.className = 'upload-msg error';
-                        msgEl.innerText = `Road ${r} rejected: ${data.detail || 'Validation failed'}`;
-                    }
-                    addTimelineEvent(`Road ${r} upload failed: ${data.detail}`, 'system', Date.now() / 1000);
+                    setUploadMessage(
+                        `Road ${r} rejected: ${data.detail || 'Validation failed'}`,
+                        'error'
+                    );
+                    addTimelineEvent(`Road ${r} upload failed: ${data.detail || resp.status}`, 'system', Date.now() / 1000);
                 }
             } catch (err) {
-                if (msgEl) {
-                    msgEl.className = 'upload-msg error';
-                    msgEl.innerText = `Upload error: ${err.message}`;
-                }
+                setUploadMessage(`Upload error: ${err.message}`, 'error');
             } finally {
                 fileInput.value = '';
             }
@@ -621,21 +747,30 @@ function initUploadControls() {
     const resetBtn = document.getElementById('btn-reset-sources');
     if (resetBtn) {
         resetBtn.addEventListener('click', async () => {
+            if (!currentUploadAllowed || currentRuntimeStatus !== 'STOPPED') {
+                setUploadMessage(
+                    `Reset rejected: Sources can only be reset while STOPPED (current: ${currentRuntimeStatus}). Click STOP ANALYSIS first.`,
+                    'error'
+                );
+                return;
+            }
             try {
                 const resp = await fetch('/api/reset_sources', { method: 'POST' });
                 if (resp.status === 401) {
                     await handleUnauthorizedResponse();
                     return;
                 }
-                const msgEl = document.getElementById('upload-msg');
-                if (msgEl) {
-                    msgEl.className = 'upload-msg success';
-                    msgEl.innerText = 'All road sources reset to default videos. Click START ANALYSIS to run.';
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    setUploadMessage(`Reset rejected: ${data.detail || 'Failed to reset sources'}`, 'error');
+                    return;
                 }
+                setUploadMessage('All road sources reset to default videos. Click START ANALYSIS to run.', 'success');
                 addTimelineEvent('All video sources reset to original defaults', 'system', Date.now() / 1000);
                 fetchVideoSources();
             } catch (e) {
                 console.error('Reset sources error:', e);
+                setUploadMessage(`Reset error: ${e.message}`, 'error');
             }
         });
     }
@@ -643,7 +778,8 @@ function initUploadControls() {
 
 function attachVideoStreams() {
     streamsActive = true;
-    const ts = Date.now();
+    streamGeneration += 1;
+    const ts = `${Date.now()}-${streamGeneration}`;
     for (let r = 1; r <= 4; r++) {
         const img = document.getElementById(`cam-img-${r}`);
         if (img) {
@@ -797,9 +933,12 @@ document.getElementById('btn-start').addEventListener('click', async () => {
         }
         const data = await resp.json();
         if (!resp.ok || data.status === 'error') {
+            updateUploadControlsAvailability(data.runtime_status || 'ERROR', false, 0);
+            setUploadMessage(`Start failed: ${data.detail || 'Unknown error'}`, 'error');
             addTimelineEvent(`Start failed: ${data.detail || 'Unknown error'}`, 'system', Date.now() / 1000);
             return;
         }
+        updateUploadControlsAvailability('RUNNING', false, 0);
         addTimelineEvent(`Analysis ${data.status} (${data.runtime_status || 'RUNNING'})`, 'system', Date.now() / 1000);
         attachVideoStreams();
     } catch (err) {
@@ -828,6 +967,11 @@ document.getElementById('btn-stop').addEventListener('click', async () => {
             return;
         }
         const data = await resp.json();
+        updateUploadControlsAvailability(
+            data.runtime_status || 'STOPPED',
+            data.upload_allowed !== undefined ? data.upload_allowed : true,
+            data.stopped_epoch
+        );
         addTimelineEvent(`Analysis ${data.status || 'stopped'} (${data.runtime_status || 'STOPPED'})`, 'system', Date.now() / 1000);
     } catch (err) {
         addTimelineEvent(`Stop request failed: ${err.message}`, 'system', Date.now() / 1000);

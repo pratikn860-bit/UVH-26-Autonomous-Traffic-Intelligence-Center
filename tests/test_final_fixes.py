@@ -91,6 +91,6 @@ def test_8_no_emergency_detection_does_not_trigger():
     assert reason == "NORMAL_PRIORITY"
 
 def test_9_speed_dashboard_label():
-    with open(os.path.join(ROOT, "dashboard", "static", "script.js")) as f:
+    with open(os.path.join(ROOT, "dashboard", "static", "script.js"), encoding="utf-8") as f:
         content = f.read()
     assert "Speed (px/frame):" in content

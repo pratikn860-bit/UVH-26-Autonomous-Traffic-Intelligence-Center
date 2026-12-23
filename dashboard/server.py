@@ -28,9 +28,12 @@ from control.main_loop import control_loop
 from control.signal_state_machine import SignalStateMachine
 from control.video_pipeline import VideoPipeline
 from dashboard.api import (
-    _active_sources,
     app,
+    clear_jpeg_cache,
+    get_active_sources_snapshot,
+    get_runtime_stopped_epoch,
     inject_dependencies,
+    is_runtime_stopped,
     register_runtime_controller,
     set_application_mode,
     set_runtime_status,
@@ -204,12 +207,13 @@ class DashboardRuntime:
                 and self.control_thread.is_alive()
             ):
                 set_runtime_status("RUNNING", None)
+                sources_snapshot = get_active_sources_snapshot()
                 return {
                     "status": "already_running",
                     "runtime_status": "RUNNING",
                     "application_mode": resolve_application_mode(),
                     "running": True,
-                    "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+                    "sources": {r: sources_snapshot[r]["filename"] for r in sources_snapshot},
                 }
 
             set_runtime_status("STARTING", None)
@@ -218,7 +222,8 @@ class DashboardRuntime:
             app_mode = resolve_application_mode(effective_mode)
             set_application_mode(app_mode)
 
-            video_paths = _validate_video_sources(_active_sources)
+            sources_snapshot = get_active_sources_snapshot()
+            video_paths = _validate_video_sources(sources_snapshot)
             detector = self._get_or_create_detector(effective_mode)
 
             # Ensure any stale previous worker is stopped cleanly before re-creating
@@ -271,6 +276,7 @@ class DashboardRuntime:
                 self.pipeline,
             )
 
+            clear_jpeg_cache()
             self._stop_event.clear()
             self.pipeline.start()
 
@@ -292,13 +298,18 @@ class DashboardRuntime:
                 raise RuntimeError("Failed to start VideoPipeline and SignalStateMachine control loop.")
 
             set_runtime_status("RUNNING", None)
-            logger.info("[Server] Four-road runtime started (app_mode=%s, engine_mode=%s)", app_mode, effective_mode)
+            logger.info(
+                "[Server] Four-road runtime started (app_mode=%s, engine_mode=%s, sources=%s)",
+                app_mode,
+                effective_mode,
+                {r: sources_snapshot[r]["filename"] for r in sources_snapshot},
+            )
             return {
                 "status": "started",
                 "runtime_status": "RUNNING",
                 "application_mode": app_mode,
                 "running": True,
-                "sources": {r: _active_sources[r]["filename"] for r in _active_sources},
+                "sources": {r: sources_snapshot[r]["filename"] for r in sources_snapshot},
             }
 
     def stop(self) -> dict:
@@ -335,12 +346,15 @@ class DashboardRuntime:
                 if hasattr(self.signal_controller, "_emergency_preemption_latched"):
                     self.signal_controller._emergency_preemption_latched = False
 
+            clear_jpeg_cache()
             set_runtime_status("STOPPED", None)
             return {
                 "status": "stopped" if was_running else "already_stopped",
                 "runtime_status": "STOPPED",
                 "application_mode": resolve_application_mode(),
                 "running": False,
+                "stopped_epoch": get_runtime_stopped_epoch(),
+                "upload_allowed": is_runtime_stopped(),
             }
 
     def shutdown(self) -> None:
